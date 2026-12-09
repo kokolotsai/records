@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cut">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#16161a">
+<title>唱片掃碼</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e2e0db;--acc:#e8590c;--ok:#2b8a3e;--r:14px;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--card:#222228;--ink:#f2f2f5;--mute:#a0a0a8;--line:#34343c;--acc:#ff8a3d;--ok:#51cf66}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0}
+main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
+button,input,select{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.5}
+input,select{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-width:0}
+.cam{position:relative;border-radius:var(--r);overflow:hidden;background:#000;aspect-ratio:4/3;display:none}
+.cam.on{display:block}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam .frame{position:absolute;left:10%;right:10%;top:34%;bottom:34%;border:2px solid rgba(255,255,255,.85);border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.cam .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
+.row{display:flex;gap:8px;margin:12px 0}
+.row>input{flex:1}
+.big{width:100%;padding:14px;font-size:17px}
+#status{color:var(--mute);font-size:14px;min-height:21px;margin:6px 2px}
+#status.err{color:#e03131}
+.mx{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin:8px 0}
+.mx p{margin:0 0 6px;font-size:13px;color:var(--mute)}
+ul{list-style:none;margin:0;padding:0}
+.res{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;margin:8px 0;cursor:pointer}
+.res.dim{opacity:.45}
+.res img,.res .ph{width:76px;height:76px;border-radius:8px;object-fit:cover;flex:none;background:var(--line)}
+.res .t{font-weight:600;line-height:1.3}
+.res .s{font-size:13px;color:var(--mute)}
+.res .p{font-size:14px;margin-top:3px}
+.p b{font-size:16px}
+.chip{display:inline-block;font-size:12px;border-radius:99px;padding:1px 8px;margin:2px 4px 0 0;background:var(--line)}
+.chip.ok{background:var(--ok);color:#fff}
+dialog{border:none;border-radius:18px;padding:0;width:min(560px,94vw);max-height:88vh;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg{padding:18px}
+.dlg h2{margin:0 0 4px;font-size:18px}
+.dlg h3{font-size:14px;color:var(--mute);margin:16px 0 6px}
+.dlg .close{position:sticky;top:0;float:right;margin:-6px -6px 0 0}
+.hero{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--line);margin:8px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.trk{font-size:14px;margin:0;padding:0}
+.trk li{display:flex;gap:10px;padding:2px 0;border-bottom:1px dashed var(--line)}
+.trk .pos{color:var(--mute);width:2.6em;flex:none}
+.trk .dur{margin-left:auto;color:var(--mute)}
+.mxl li{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.mxl li.hit{color:var(--ok);font-weight:700}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.links a{color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+.small{font-size:13px;color:var(--mute)}
+.small a{color:var(--acc)}
+.field{display:block;margin:10px 0}
+.field span{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+.field input,.field select{width:100%}
+ol.help{padding-left:20px;font-size:14px;margin:6px 0}
+</style>
+</head>
+<body>
+<header><h1>唱片掃碼</h1><button id="setBtn" type="button">設定</button></header>
+<main>
+  <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div class="hint" id="camHint">把條碼放進框裡</div></div>
+  <div class="row"><button id="camBtn" class="pri big" type="button">開始掃描</button></div>
+  <form class="row" id="manual"><input id="code" inputmode="numeric" autocomplete="off" placeholder="或手動輸入條碼"><button type="submit">查詢</button></form>
+  <div id="status"></div>
+  <div class="mx" id="mxBox" hidden>
+    <p>黑膠可輸入內圈刻的 Matrix / Runout 片段（例如 A1 那面的編號），找出是哪一版。</p>
+    <form class="row" id="mxForm" style="margin:0"><input id="mxIn" autocomplete="off" placeholder="Matrix / Runout"><button type="submit">比對</button></form>
+  </div>
+  <ul id="results"></ul>
+  <p class="small" id="foot">只用來查詢，不會存任何資料。市價來自 Discogs 市集；新台幣換算 <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>。</p>
+</main>
+
+<dialog id="setDlg"><form class="dlg" method="dialog" id="setForm">
+  <h2>設定</h2>
+  <label class="field"><span>Discogs 個人 token</span><input id="tokIn" type="password" autocomplete="off" placeholder="貼上 token"></label>
+  <ol class="help">
+    <li>用電腦或手機登入 Discogs。</li>
+    <li>打開 <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener">Settings → Developers</a>。</li>
+    <li>按「Generate new token」，複製後貼到上面。</li>
+  </ol>
+  <p class="small">token 只存在這支手機的瀏覽器裡，不會寫進網頁，也不會傳到 Discogs 以外的地方。</p>
+  <label class="field"><span>市價幣別</span><select id="curIn"><option value="USD">美元 USD</option><option value="JPY">日圓 JPY</option><option value="EUR">歐元 EUR</option><option value="GBP">英鎊 GBP</option></select></label>
+  <label class="field" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="twdIn" style="width:auto"> 同時顯示約合新台幣</label>
+  <div class="row" style="justify-content:flex-end"><button value="cancel" type="submit">取消</button><button class="pri" value="ok" type="submit">儲存</button></div>
+</form></dialog>
+
+<dialog id="relDlg"><div class="dlg" id="relBody"></div></dialog>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const LS={get:(k,d)=>{try{const v=localStorage.getItem('scan.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>localStorage.setItem('scan.'+k,JSON.stringify(v))};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const status=(t,err)=>{const e=$('#status');e.textContent=t||'';e.className=err?'err':''};
+
+/* ---------- Discogs ---------- */
+const API='https://api.discogs.com';
+let lastCall=0;
+async function dg(path,params={}){
+  const tok=LS.get('token','');
+  if(!tok){openSettings();throw new Error('請先在「設定」貼上 Discogs token');}
+  const u=new URL(API+path);
+  for(const[k,v]of Object.entries(params))u.searchParams.set(k,v);
+  u.searchParams.set('token',tok);
+  for(let tries=0;tries<3;tries++){
+    const wait=lastCall+1100-Date.now();if(wait>0)await sleep(wait);
+    lastCall=Date.now();
+    let r;
+    try{r=await fetch(u)}catch{throw new Error('連不上 Discogs，請檢查網路')}
+    if(r.status===429){status('Discogs 請求太頻繁，等 30 秒再試…');await sleep(30000);continue}
+    if(r.status===401)throw new Error('Discogs token 無效，請到「設定」重新貼上');
+    if(r.status===404)return null;
+    if(!r.ok)throw new Error('Discogs 回應錯誤（'+r.status+'）');
+    return r.json();
+  }
+  throw new Error('Discogs 一直回應太頻繁，稍後再試');
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const relCache=new Map(),statCache=new Map();
+async function getRelease(id){if(!relCache.has(id))relCache.set(id,await dg('/releases/'+id));return relCache.get(id)}
+async function getStats(id){
+  const cur=LS.get('cur','USD'),k=id+cur;
+  if(!statCache.has(k))statCache.set(k,await dg('/marketplace/stats/'+id,{curr_abbr:cur}));
+  return statCache.get(k);
+}
+
+/* ---------- 匯率 ---------- */
+let fx=null;
+async function loadFx(){
+  if(fx)return fx;
+  const c=LS.get('fx',null);
+  if(c&&Date.now()-c.t<6*3600e3)return fx=c.r;
+  try{const j=await(await fetch('https://open.er-api.com/v6/latest/USD')).json();if(j.result==='success'){fx=j.rates;LS.set('fx',{t:Date.now(),r:fx});return fx}}catch{}
+  try{const j=await(await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json')).json();fx={};for(const[k,v]of Object.entries(j.usd))fx[k.toUpperCase()]=v;LS.set('fx',{t:Date.now(),r:fx});return fx}catch{}
+  return null;
+}
+const SYM={USD:'US$',JPY:'¥',EUR:'€',GBP:'£'};
+function money(v,cur){return (SYM[cur]||cur+' ')+(cur==='JPY'?Math.round(v).toLocaleString():v.toFixed(2))}
+function twd(v,cur){if(!LS.get('twd',true)||!fx||!fx[cur]||!fx.TWD)return '';return '≈ NT$'+Math.round(v/fx[cur]*fx.TWD).toLocaleString()}
+function priceHtml(st){
+  if(!st)return '<span class="small">查不到市價</span>';
+  if(st.blocked_from_sale)return '<span class="small">Discogs 禁止販售此版本</span>';
+  const n=st.num_for_sale||0;
+  if(!st.lowest_price||!n)return '<span class="small">目前沒人在賣</span>';
+  const{value,currency}=st.lowest_price;
+  return `最低 <b>${money(value,currency)}</b> <span class="small">${twd(value,currency)}・${n} 件在售</span>`;
+}
+
+/* ---------- 查詢 ---------- */
+let results=[],mxQuery='';
+function variants(code){
+  const d=code.replace(/\D/g,'');const v=[d];
+  if(d.length===12)v.push('0'+d);
+  if(d.length===13&&d[0]==='0')v.push(d.slice(1));
+  return v;
+}
+async function lookup(code){
+  code=String(code).trim();
+  if(!/\d{6,}/.test(code.replace(/\D/g,''))){status('條碼看起來不完整',true);return}
+  $('#code').value=code.replace(/\D/g,'');
+  results=[];mxQuery='';$('#mxIn').value='';render();
+  $('#mxBox').hidden=true;
+  status('查詢 '+code+' …');
+  try{
+    if(LS.get('twd',true))loadFx();
+    let list=[];
+    for(const v of variants(code)){
+      const j=await dg('/database/search',{barcode:v,type:'release',per_page:50});
+      list=(j&&j.results)||[];
+      if(list.length)break;
+    }
+    if(!list.length){status('Discogs 找不到條碼 '+code+' 的資料',true);return}
+    results=list.map(r=>({r,st:undefined,mx:null}));
+    status(`找到 ${list.length} 個版本`+(list.length>1?'，點一下看詳細資料':''));
+    $('#mxBox').hidden=!list.some(r=>(r.format||[]).some(f=>/vinyl|lp/i.test(f)));
+    render();
+    await loadFx();
+    for(const it of results.slice(0,15)){
+      if(!results.includes(it))return;
+      try{it.st=await getStats(it.r.id)}catch(e){it.st=null}
+      render();
+    }
+  }catch(e){status(e.message,true)}
+}
+function render(){
+  const ul=$('#results');
+  let list=results.slice();
+  if(mxQuery)list.sort((a,b)=>(b.mx===true)-(a.mx===true));
+  ul.innerHTML=list.map(it=>{
+    const r=it.r,fmt=(r.format||[]).join(', ');
+    const meta=[fmt,r.country,r.year].filter(Boolean).join('・');
+    const lab=[(r.label||[])[0],r.catno].filter(Boolean).join('・');
+    const img=r.thumb?`<img src="${esc(r.thumb)}" alt="" loading="lazy">`:'<div class="ph"></div>';
+    const chip=mxQuery?(it.mx===true?'<span class="chip ok">Matrix 相符</span>':it.mx===false?'<span class="chip">Matrix 不符</span>':'<span class="chip">比對中…</span>'):'';
+    const p=it.st===undefined?'<span class="small">市價查詢中…</span>':priceHtml(it.st);
+    return `<li class="res${mxQuery&&it.mx===false?' dim':''}" data-id="${r.id}">${img}<div><div class="t">${esc(r.title)}</div><div class="s">${esc(meta)}</div><div class="s">${esc(lab)}</div>${chip}<div class="p">${p}</div></div></li>`;
+  }).join('');
+}
+$('#results').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li)openRelease(+li.dataset.id)});
+
+/* ---------- Matrix ---------- */
+const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function mxMatch(q,vals){
+  const n=norm(q);if(!n)return false;
+  return vals.some(v=>{const m=norm(v);return m===n||(n.length>=5&&m.includes(n))||(m.length>=5&&n.includes(m))});
+}
+const mxVals=rel=>(rel&&rel.identifiers||[]).filter(i=>/matrix|runout/i.test(i.type)).map(i=>i.value+(i.description?' ('+i.description+')':''));
+$('#mxForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const q=$('#mxIn').value.trim();if(!q||!results.length)return;
+  mxQuery=q;const mine=results;
+  for(const it of mine)it.mx=null;
+  render();
+  let n=0;
+  for(const it of mine){
+    if(results!==mine||mxQuery!==q)return;
+    status(`比對 Matrix 中…（${++n}/${mine.length}）`);
+    try{it.mx=mxMatch(q,mxVals(await getRelease(it.r.id)).map(v=>v.replace(/ \(.*\)$/,'')))}catch(err){status(err.message,true);return}
+    render();
+  }
+  const hit=mine.filter(it=>it.mx).length;
+  status(hit?`有 ${hit} 個版本的 Matrix 相符`:'沒有版本的 Matrix 完全相符，請確認輸入或看詳細資料逐一對照',!hit);
+});
+
+/* ---------- 版本詳細 ---------- */
+async function openRelease(id){
+  const body=$('#relBody');
+  body.innerHTML='<p class="small">讀取中…</p>';
+  $('#relDlg').showModal();
+  try{
+    const[rel,st]=[await getRelease(id),await getStats(id).catch(()=>null)];
+    if(!rel){body.innerHTML='<p>找不到這個版本</p>';return}
+    const artist=(rel.artists||[]).map(a=>a.name.replace(/ \(\d+\)$/,'')).join(', ');
+    const img=(rel.images||[])[0];
+    const fmt=(rel.formats||[]).map(f=>[f.qty>1?f.qty+'×':'',f.name,(f.descriptions||[]).join(', '),f.text].filter(Boolean).join(' ')).join('；');
+    const labels=(rel.labels||[]).map(l=>l.name+(l.catno?' – '+l.catno:'')).join('；');
+    const mx=mxVals(rel);
+    const tr=(rel.tracklist||[]).filter(t=>t.type_!=='heading'||t.title);
+    const q=mxQuery;
+    body.innerHTML=`<button class="close" type="button" onclick="this.closest('dialog').close()">關閉</button>
+      <h2>${esc(rel.title)}</h2><div class="small">${esc(artist)}</div>
+      ${img?`<img class="hero" src="${esc(img.uri)}" alt="">`:''}
+      <dl class="kv">
+        <dt>格式</dt><dd>${esc(fmt)}</dd>
+        <dt>發行</dt><dd>${esc([rel.country,rel.released||rel.year].filter(Boolean).join('・'))}</dd>
+        <dt>廠牌</dt><dd>${esc(labels)}</dd>
+        ${rel.genres?`<dt>風格</dt><dd>${esc([...(rel.genres||[]),...(rel.styles||[])].join('、'))}</dd>`:''}
+        <dt>市價</dt><dd class="p">${priceHtml(st)}</dd>
+      </dl>
+      ${mx.length?`<h3>Matrix / Runout</h3><ul class="mxl">${mx.map(v=>`<li class="${q&&mxMatch(q,[v.replace(/ \(.*\)$/,'')])?'hit':''}">${esc(v)}</li>`).join('')}</ul>`:''}
+      ${tr.length?`<h3>曲目</h3><ul class="trk">${tr.map(t=>t.type_==='heading'?`<li><b>${esc(t.title)}</b></li>`:`<li><span class="pos">${esc(t.position)}</span><span>${esc(t.title)}</span><span class="dur">${esc(t.duration)}</span></li>`).join('')}</ul>`:''}
+      <div class="links"><a href="https://www.discogs.com/release/${id}" target="_blank" rel="noopener">在 Discogs 開啟</a><a href="https://www.discogs.com/sell/release/${id}" target="_blank" rel="noopener">看市集在賣的</a></div>`;
+  }catch(e){body.innerHTML=`<p style="color:#e03131">${esc(e.message)}</p><button type="button" onclick="this.closest('dialog').close()">關閉</button>`}
+}
+$('#relDlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+
+/* ---------- 掃描 ---------- */
+const FORMATS=['ean_13','ean_8','upc_a','upc_e','code_128'];
+let stream=null,timer=null,zx=null,scanning=false;
+async function startScan(){
+  if(!window.isSecureContext||!navigator.mediaDevices){status('鏡頭需要 https 網址才能使用，請改用手動輸入',true);return}
+  scanning=true;$('#camBtn').textContent='停止掃描';$('#cam').classList.add('on');$('#camHint').textContent='把條碼放進框裡';
+  try{
+    let det=null;
+    if('BarcodeDetector'in window){
+      try{const sup=await BarcodeDetector.getSupportedFormats();const f=FORMATS.filter(x=>sup.includes(x));if(f.length)det=new BarcodeDetector({formats:f})}catch{}
+    }
+    if(det){
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+      const v=$('#vid');v.srcObject=stream;await v.play();
+      const tick=async()=>{
+        if(!scanning)return;
+        try{const c=await det.detect(v);if(c.length){found(c[0].rawValue);return}}catch{}
+        timer=setTimeout(tick,180);
+      };tick();
+    }else{
+      await loadZxing();
+      const Z=window.ZXing,hints=new Map();
+      hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E,Z.BarcodeFormat.CODE_128]);
+      zx=new Z.BrowserMultiFormatReader(hints,250);
+      await zx.decodeFromConstraints({video:{facingMode:{ideal:'environment'}}},$('#vid'),res=>{if(res&&scanning)found(res.getText())});
+    }
+  }catch(e){
+    stopScan();
+    status(e&&e.name==='NotAllowedError'?'沒有鏡頭權限，請到瀏覽器設定允許此網站使用相機':'無法開啟鏡頭：'+(e.message||e),true);
+  }
+}
+function stopScan(){
+  scanning=false;clearTimeout(timer);
+  if(zx){try{zx.reset()}catch{}zx=null}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('#vid').srcObject=null;$('#cam').classList.remove('on');$('#camBtn').textContent='開始掃描';
+}
+function found(code){
+  if(!scanning)return;
+  if(navigator.vibrate)navigator.vibrate(60);
+  stopScan();lookup(code);
+}
+function loadZxing(){
+  if(window.ZXing)return Promise.resolve();
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='zxing.min.js';s.onload=ok;s.onerror=()=>no(new Error('掃碼元件載入失敗'));document.head.appendChild(s)});
+}
+$('#camBtn').addEventListener('click',()=>scanning?stopScan():startScan());
+$('#manual').addEventListener('submit',e=>{e.preventDefault();stopScan();lookup($('#code').value)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanning)stopScan()});
+
+/* ---------- 設定 ---------- */
+function openSettings(){
+  $('#tokIn').value=LS.get('token','');$('#curIn').value=LS.get('cur','USD');$('#twdIn').checked=LS.get('twd',true);
+  if(!$('#setDlg').open)$('#setDlg').showModal();
+}
+$('#setBtn').addEventListener('click',openSettings);
+$('#setDlg').addEventListener('close',()=>{
+  if($('#setDlg').returnValue!=='ok')return;
+  const oldCur=LS.get('cur','USD');
+  LS.set('token',$('#tokIn').value.trim());LS.set('cur',$('#curIn').value);LS.set('twd',$('#twdIn').checked);
+  if(oldCur!==$('#curIn').value&&results.length){results.forEach(it=>it.st=undefined);render();(async()=>{await loadFx();for(const it of results.slice(0,15)){try{it.st=await getStats(it.r.id)}catch{it.st=null}render()}})()}
+  else render();
+  status(LS.get('token','')?'已儲存':'尚未設定 token');
+});
+if(!LS.get('token',''))status('第一次使用請先按右上「設定」貼上 Discogs token');
+</script>
+</body>
+</html>
