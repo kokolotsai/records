@@ -111,6 +111,7 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
   <div id="penAct">
     <h3>傳到電腦</h3>
     <div class="links" style="margin-top:0"><button type="button" id="penShare" class="pri">分享…</button><button type="button" id="penCopy">複製文字</button><button type="button" id="penDl">下載檔案</button></div>
+    <p class="small" id="penMsg" style="font-weight:600"></p>
     <p class="small">分享或複製後，可以用 LINE、Email 或記事本傳給自己，在電腦版貼上；或把下載的檔案傳到電腦再選取。</p>
     <h3>傳完了</h3>
     <button type="button" id="penClr">清空待加入</button>
@@ -319,18 +320,23 @@ function penText(){return JSON.stringify({app:'record-scanner',v:1,items:pend().
 $('#penBtn').addEventListener('click',()=>{renderPend();$('#penDlg').showModal()});
 $('#penList').addEventListener('change',e=>{const li=e.target.closest('li[data-i]');if(!li)return;const l=pend();l[+li.dataset.i].to=e.target.value;savePend(l)});
 $('#penList').addEventListener('click',e=>{const b=e.target.closest('[data-k=del]');if(!b)return;const l=pend();l.splice(+b.closest('li').dataset.i,1);savePend(l);renderPend();markAdd()});
+const penMsg=(t,err)=>{const e=$('#penMsg');e.textContent=t||'';e.style.color=err?'#e03131':''};
 $('#penShare').addEventListener('click',async()=>{
-  const t=penText(),name='唱片待加入-'+new Date().toISOString().slice(0,10)+'.json';
-  try{
-    const f=new File([t],name,{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'唱片待加入'});
-    else if(navigator.share)await navigator.share({title:'唱片待加入',text:t});
-    else{await copyText(t);status('這個瀏覽器不能分享，已改為複製文字')}
-  }catch(e){if(e.name!=='AbortError')status('分享失敗：'+e.message,true)}
+  penMsg('');
+  const t=penText(),name='唱片待加入-'+new Date().toISOString().slice(0,10)+'.txt';
+  const tries=[];
+  try{const f=new File([t],name,{type:'text/plain'});if(navigator.canShare&&navigator.canShare({files:[f]}))tries.push({files:[f],title:'唱片待加入'})}catch{}
+  if(navigator.share)tries.push({title:'唱片待加入',text:t});
+  for(const d of tries){
+    try{await navigator.share(d);penMsg('已開啟分享，傳到電腦後在唱片庫「匯入手機掃碼清單」貼上或選取。');return}
+    catch(e){if(e.name==='AbortError')return}
+  }
+  await copyText(t);
+  penMsg(tries.length?'這支手機沒辦法分享，已改為複製文字，可以貼到 LINE 或 Email 傳給自己。':'這個瀏覽器不支援分享，已改為複製文字，可以貼到 LINE 或 Email 傳給自己。');
 });
-async function copyText(t){try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}}
-$('#penCopy').addEventListener('click',async()=>{await copyText(penText());$('#penCopy').textContent='已複製 ✓';setTimeout(()=>$('#penCopy').textContent='複製文字',1500)});
-$('#penDl').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([penText()],{type:'application/json'}));a.download='唱片待加入-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();setTimeout(()=>a.remove(),1000)});
+async function copyText(t){try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;(document.querySelector('dialog[open]')||document.body).append(a);a.select();document.execCommand('copy');a.remove()}}
+$('#penCopy').addEventListener('click',async()=>{await copyText(penText());penMsg('已複製，可以貼到 LINE 或 Email 傳給自己。');$('#penCopy').textContent='已複製 ✓';setTimeout(()=>$('#penCopy').textContent='複製文字',1500)});
+$('#penDl').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([penText()],{type:'application/json'}));a.download='唱片待加入-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();penMsg('已下載，檔案在手機的「下載」或「檔案」裡。');setTimeout(()=>a.remove(),1000)});
 $('#penClr').addEventListener('click',()=>{if(confirm('確定已經傳到電腦了？清空後無法復原。')){savePend([]);renderPend();markAdd()}});
 savePend(pend());
 
