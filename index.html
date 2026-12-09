@@ -66,6 +66,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .pen select{padding:6px 8px;font-size:14px}
 .pen button{padding:6px 10px;font-size:14px}
 .addb{display:flex;gap:8px;margin:14px 0 4px}.addb button{flex:1}
+.tagb{font-size:13px;padding:4px 10px;margin:0 6px 6px 0;border-radius:99px}.tagb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.pen .st{font-size:12px;color:var(--acc)}
 .addb .done{background:var(--ok);border-color:var(--ok);color:#fff}
 .small a{color:var(--acc)}
 .field{display:block;margin:10px 0}
@@ -117,6 +119,26 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
     <button type="button" id="penClr">清空待加入</button>
   </div>
 </div></dialog>
+<dialog id="edDlg"><form class="dlg" method="dialog" id="edForm">
+  <h2 id="edTitle">編輯狀況</h2><div class="small" id="edSub"></div>
+  <div id="edC">
+    <label class="field"><span>入手狀態</span><select id="eStatus"><option value="">—</option><option>全新未拆</option><option>全新已拆</option><option>二手</option></select></label>
+    <label class="field"><span>唱片品相</span><select id="eMedia"></select></label>
+    <label class="field"><span>封套品相</span><select id="eSleeve"></select></label>
+    <label class="field" id="eColorW"><span>膠色</span><select id="eColor"><option value="">—</option><option>黑色</option><option>純色</option><option>混色</option><option>圖膠</option></select></label>
+    <label class="field"><span>標籤（用逗號分隔，或點下方加入）</span><input id="eTags" autocomplete="off"></label>
+    <div id="eTagPick"></div>
+    <div class="field"><span class="small">購入價格</span><div style="display:flex;gap:8px"><select id="eCur" style="width:auto;flex:none"></select><input id="eAmt" inputmode="decimal" placeholder="金額" style="flex:1"></div></div>
+    <label class="field"><span>購入日期</span><input id="eDate" type="date"></label>
+    <label class="field"><span>購入地點</span><input id="eWhere" autocomplete="off" placeholder="例：佳佳唱片"></label>
+  </div>
+  <div id="edW">
+    <label class="field"><span>想入手程度</span><select id="ePri"><option>高</option><option selected>中</option><option>低</option></select></label>
+    <label class="field"><span>目標價格</span><input id="eTarget" autocomplete="off" placeholder="例：NT$1000 以下"></label>
+  </div>
+  <label class="field"><span>備註</span><textarea id="eNote" rows="2" style="width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;font:inherit;color:inherit"></textarea></label>
+  <div class="row" style="justify-content:flex-end"><button value="cancel" type="submit">取消</button><button class="pri" value="ok" type="submit">儲存</button></div>
+</form></dialog>
 <dialog id="relDlg"><div class="dlg" id="relBody"></div></dialog>
 
 <script>
@@ -285,7 +307,7 @@ async function openRelease(id){
       ${mx.length?`<h3>Matrix / Runout</h3><ul class="mxl">${mx.map(v=>`<li class="${q&&mxMatch(q,[v.replace(/ \(.*\)$/,'')])?'hit':''}">${esc(v)}</li>`).join('')}</ul>`:''}
       ${tr.length?`<h3>曲目</h3><ul class="trk">${tr.map(t=>t.type_==='heading'?`<li><b>${esc(t.title)}</b></li>`:`<li><span class="pos">${esc(t.position)}</span><span>${esc(t.title)}</span><span class="dur">${esc(t.duration)}</span></li>`).join('')}</ul>`:''}
       <div class="links"><a href="https://www.discogs.com/release/${id}" target="_blank" rel="noopener">在 Discogs 開啟</a><a href="https://www.discogs.com/sell/release/${id}" target="_blank" rel="noopener">看市集在賣的</a></div>`;
-    curRel={id,title:artist+' – '+rel.title,thumb:(rel.images||[])[0]?.uri150||results.find(it=>it.r.id===id)?.r.thumb||'',bc:$('#code').value.replace(/\D/g,''),mx:mxQuery&&mxMatch(mxQuery,mx.map(v=>v.replace(/ \(.*\)$/,'')))?mxQuery:''};
+    curRel={id,title:artist+' – '+rel.title,thumb:(rel.images||[])[0]?.uri150||results.find(it=>it.r.id===id)?.r.thumb||'',vinyl:(rel.formats||[]).some(f=>/vinyl/i.test(f.name)),bc:$('#code').value.replace(/\D/g,''),mx:mxQuery&&mxMatch(mxQuery,mx.map(v=>v.replace(/ \(.*\)$/,'')))?mxQuery:''};
     markAdd();
   }catch(e){body.innerHTML=`<p style="color:#e03131">${esc(e.message)}</p><button type="button" onclick="this.closest('dialog').close()">關閉</button>`}
 }
@@ -296,7 +318,7 @@ $('#relDlg').addEventListener('click',e=>{
   const i=list.findIndex(x=>x.id===curRel.id&&x.to===to);
   if(i>=0)list.splice(i,1);else list.push({...curRel,to,at:new Date().toISOString().slice(0,10)});
   savePend(list);markAdd();
-  if(i<0&&navigator.vibrate)navigator.vibrate(30);
+  if(i<0){if(navigator.vibrate)navigator.vibrate(30);openEd(list.length-1)}
 });
 
 /* ---------- 待加入 ---------- */
@@ -314,12 +336,52 @@ function markAdd(){
 function renderPend(){
   const l=pend();
   $('#penAct').hidden=!l.length;
-  $('#penList').innerHTML=l.length?l.map((x,i)=>`<li class="pen" data-i="${i}">${x.thumb?`<img src="${esc(x.thumb)}" alt="">`:'<div class="ph"></div>'}<div class="t">${esc(x.title)}${x.mx?`<div class="small">Matrix：${esc(x.mx)}</div>`:''}</div><select data-k="to"><option value="C"${x.to==='C'?' selected':''}>收藏</option><option value="W"${x.to==='W'?' selected':''}>願望清單</option></select><button type="button" data-k="del" aria-label="移除">✕</button></li>`).join(''):'<li class="small" style="padding:10px 0">還沒有。掃到唱片後，在版本詳細資料按「加到收藏」或「加到願望清單」。</li>';
+  $('#penList').innerHTML=l.length?l.map((x,i)=>`<li class="pen" data-i="${i}">${x.thumb?`<img src="${esc(x.thumb)}" alt="">`:'<div class="ph"></div>'}<div class="t">${esc(x.title)}${x.mx?`<div class="small">Matrix：${esc(x.mx)}</div>`:''}<div class="st">${esc(edSummary(x))}</div><button type="button" data-k="ed" style="margin-top:4px">編輯狀況</button></div><select data-k="to"><option value="C"${x.to==='C'?' selected':''}>收藏</option><option value="W"${x.to==='W'?' selected':''}>願望清單</option></select><button type="button" data-k="del" aria-label="移除">✕</button></li>`).join(''):'<li class="small" style="padding:10px 0">還沒有。掃到唱片後，在版本詳細資料按「加到收藏」或「加到願望清單」。</li>';
 }
-function penText(){return JSON.stringify({app:'record-scanner',v:1,items:pend().map(({id,to,bc,mx,title,at})=>({id,to,bc,mx,title,at}))})}
+function penText(){return JSON.stringify({app:'record-scanner',v:2,items:pend().map(({id,to,bc,mx,title,at,ed})=>({id,to,bc,mx,title,at,ed}))})}
+/* ---------- 編輯狀況（與電腦版欄位相同） ---------- */
+const GRADE_ZH={M:'全新',NM:'近全新','VG+':'極佳',VG:'良好','G+':'尚可',G:'普通',F:'差',P:'很差',Generic:'通用封套','No Cover':'無封套'};
+const GRADES=['','M','NM','VG+','VG','G+','G','F','P'];
+const gl=g=>g?g+'（'+GRADE_ZH[g]+'）':'—';
+const TAGS=['初版','再版','限量','彩膠','簽名','有側標','缺側標','附海報','待清潔','待售','想升級版本'];
+const BUYCUR=[['TWD','新台幣'],['USD','美元'],['JPY','日圓'],['EUR','歐元'],['GBP','英鎊'],['HKD','港幣'],['CNY','人民幣'],['KRW','韓元']];
+$('#eMedia').innerHTML=GRADES.map(g=>`<option value="${g}">${gl(g)}</option>`).join('');
+$('#eSleeve').innerHTML=[...GRADES,'Generic','No Cover'].map(g=>`<option value="${g}">${gl(g)}</option>`).join('');
+$('#eCur').innerHTML=BUYCUR.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+const parseTags=v=>[...new Set(v.split(/[,，、]/).map(x=>x.trim().replace(/^#/,'')).filter(Boolean))];
+function drawTags(){const have=parseTags($('#eTags').value);$('#eTagPick').innerHTML=TAGS.map(t=>`<button type="button" class="tagb${have.includes(t)?' on':''}" data-tag="${t}">${t}</button>`).join('')}
+$('#eTags').addEventListener('input',drawTags);
+$('#eTagPick').addEventListener('click',e=>{const t=e.target.closest('[data-tag]')?.dataset.tag;if(!t)return;const h=parseTags($('#eTags').value);$('#eTags').value=(h.includes(t)?h.filter(x=>x!==t):[...h,t]).join(', ');drawTags()});
+function edSummary(x){
+  const e=x.ed;if(!e)return x.to==='C'?'尚未填狀況':'';
+  if(x.to==='W')return['想入手：'+(e.priority||'中'),e.target&&'目標 '+e.target].filter(Boolean).join('・');
+  const cur=BUYCUR.find(c=>c[0]===e.buyCur);
+  return[e.status,e.mediaCond&&'唱片 '+e.mediaCond,e.vinylColor,(e.tags||[]).join('、'),e.buyAmt&&(cur?cur[1]:'')+' '+e.buyAmt].filter(Boolean).join('・')||'尚未填狀況';
+}
+let edIdx=-1;
+function openEd(i){
+  const l=pend(),x=l[i];if(!x)return;edIdx=i;const e=x.ed||{};
+  $('#edTitle').textContent=(x.to==='C'?'編輯狀況':'願望清單')+'：'+x.title;
+  $('#edSub').textContent=x.to==='C'?'這些會在電腦版匯入時帶入「編輯狀況」，到時還能再改。':'';
+  $('#edC').hidden=x.to!=='C';$('#edW').hidden=x.to!=='W';$('#eColorW').hidden=x.vinyl===false;
+  $('#eStatus').value=e.status||'';$('#eMedia').value=e.mediaCond||'';$('#eSleeve').value=e.sleeveCond||'';$('#eColor').value=e.vinylColor||'';
+  $('#eTags').value=(e.tags||[]).join(', ');drawTags();
+  $('#eCur').value=e.buyCur||LS.get('buyCur','TWD');$('#eAmt').value=e.buyAmt||'';
+  $('#eDate').value=e.buyDate||(x.to==='C'&&!x.ed?new Date().toLocaleDateString('sv-SE'):'');$('#eWhere').value=e.buyWhere||'';
+  $('#ePri').value=e.priority||'中';$('#eTarget').value=e.target||'';$('#eNote').value=e.note||'';
+  $('#edDlg').showModal();
+}
+$('#edDlg').addEventListener('close',()=>{
+  if($('#edDlg').returnValue!=='ok'||edIdx<0)return;
+  const l=pend(),x=l[edIdx];if(!x)return;
+  x.ed=x.to==='C'?{status:$('#eStatus').value,mediaCond:$('#eMedia').value,sleeveCond:$('#eSleeve').value,vinylColor:x.vinyl===false?'':$('#eColor').value,tags:parseTags($('#eTags').value),buyCur:$('#eCur').value,buyAmt:$('#eAmt').value.trim(),buyDate:$('#eDate').value,buyWhere:$('#eWhere').value.trim(),note:$('#eNote').value.trim()}
+    :{priority:$('#ePri').value,target:$('#eTarget').value.trim(),note:$('#eNote').value.trim()};
+  if(x.to==='C')LS.set('buyCur',$('#eCur').value);
+  savePend(l);if($('#penDlg').open)renderPend();
+});
 $('#penBtn').addEventListener('click',()=>{renderPend();$('#penDlg').showModal()});
-$('#penList').addEventListener('change',e=>{const li=e.target.closest('li[data-i]');if(!li)return;const l=pend();l[+li.dataset.i].to=e.target.value;savePend(l)});
-$('#penList').addEventListener('click',e=>{const b=e.target.closest('[data-k=del]');if(!b)return;const l=pend();l.splice(+b.closest('li').dataset.i,1);savePend(l);renderPend();markAdd()});
+$('#penList').addEventListener('change',e=>{const li=e.target.closest('li[data-i]');if(!li)return;const l=pend();const x=l[+li.dataset.i];x.to=e.target.value;delete x.ed;savePend(l);renderPend()});
+$('#penList').addEventListener('click',e=>{const eb=e.target.closest('[data-k=ed]');if(eb){openEd(+eb.closest('li').dataset.i);return}const b=e.target.closest('[data-k=del]');if(!b)return;const l=pend();l.splice(+b.closest('li').dataset.i,1);savePend(l);renderPend();markAdd()});
 const penMsg=(t,err)=>{const e=$('#penMsg');e.textContent=t||'';e.style.color=err?'#e03131':''};
 $('#penShare').addEventListener('click',async()=>{
   penMsg('');
