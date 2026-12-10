@@ -189,7 +189,7 @@ function fixNav(d){ // 有上一層才顯示返回；✕ 和返回效果一樣�
 function closeAll(btn){ // ✕：在我的收藏之上的視窗→回到我的收藏；我的收藏本身或其他→全部關閉
   for(const d of closeTargets(btn&&btn.closest('dialog')).reverse())d.close();
 }
-{const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){sm.call(this);fixNav(this)}}
+{const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){sm.call(this);fixNav(this);const f=document.activeElement;if(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)&&this.contains(f)){f.blur();this.setAttribute('tabindex','-1');this.focus({preventScroll:true})}}}
 const LS={get:(k,d)=>{try{const v=localStorage.getItem('scan.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>localStorage.setItem('scan.'+k,JSON.stringify(v))};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const status=(t,err)=>{const e=$('#status');e.textContent=t||'';e.className=err?'err':''};
