@@ -7,8 +7,13 @@
 <meta name="theme-color" content="#16161a">
 <title>唱片掃碼</title>
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e2e0db;--acc:#e8590c;--ok:#2b8a3e;--r:14px;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#16161a;--card:#222228;--ink:#f2f2f5;--mute:#a0a0a8;--line:#34343c;--acc:#ff8a3d;--ok:#51cf66}}
+:root{--al:#d2401f;--ad:#ff6a45;--bl:#fbe4dc;--bd:#3a1d15}
+:root[data-accent=blue]{--al:#2563c9;--ad:#6ea8ff;--bl:#e1ebfb;--bd:#172a45}
+:root[data-accent=green]{--al:#2f7d52;--ad:#5fcf8f;--bl:#ddefe4;--bd:#13311f}
+:root[data-accent=brown]{--al:#8b5a34;--ad:#cf9c6e;--bl:#f0e5d9;--bd:#36271b}
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e2e0db;--acc:var(--al);--accbg:var(--bl);--onacc:#fff;--ok:#2b8a3e;--r:14px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16161a;--card:#222228;--ink:#f2f2f5;--mute:#a0a0a8;--line:#34343c;--acc:var(--ad);--accbg:var(--bd);--onacc:#16161a;--ok:#51cf66;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#16161a;--card:#222228;--ink:#f2f2f5;--mute:#a0a0a8;--line:#34343c;--acc:var(--ad);--accbg:var(--bd);--onacc:#16161a;--ok:#51cf66;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.5 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -16,7 +21,7 @@ h1{font-size:19px;margin:0}
 main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
 button,input,select{font:inherit;color:inherit}
 button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;cursor:pointer}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
 button:disabled{opacity:.5}
 input,select{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-width:0}
 .cam{position:relative;border-radius:var(--r);overflow:hidden;background:#000;aspect-ratio:4/3;display:none}
@@ -61,14 +66,14 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .links a{color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
 .small{font-size:13px;color:var(--mute)}
-#penN:empty{display:none}#penN{background:var(--acc);color:#fff;border-radius:99px;padding:0 7px;font-size:13px}
+#penN:empty{display:none}#penN{background:var(--acc);color:var(--onacc);border-radius:99px;padding:0 7px;font-size:13px}
 .pen{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
 .pen img,.pen .ph{width:48px;height:48px;border-radius:6px;object-fit:cover;flex:none;background:var(--line)}
 .pen .t{flex:1;min-width:0;font-size:14px;line-height:1.3}
 .pen select{padding:6px 8px;font-size:14px}
 .pen button{padding:6px 10px;font-size:14px}
 .addb{display:flex;gap:8px;margin:14px 0 4px}.addb button{flex:1}
-.tagb{font-size:13px;padding:4px 10px;margin:0 6px 6px 0;border-radius:99px}.tagb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tagb{font-size:13px;padding:4px 10px;margin:0 6px 6px 0;border-radius:99px}.tagb.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 .pen .st{font-size:12px;color:var(--acc)}
 .own{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;display:flex;gap:10px;cursor:pointer;background:var(--card)}
 .own.same{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
@@ -76,7 +81,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .own .t{font-weight:600;font-size:14px;line-height:1.3}
 .own .s{font-size:13px;color:var(--mute)}
 .ownh{font-size:14px;font-weight:700;margin:14px 0 4px}
-.chip.w{background:#e8590c22;color:var(--acc)}.chip.o{background:#1c7ed622;color:#1c7ed6}
+.chip.w{background:var(--accbg);color:var(--acc)}.chip.o{background:#1c7ed622;color:#1c7ed6}
 .cmp{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.cmp th,.cmp td{border-bottom:1px dashed var(--line);padding:4px 6px;text-align:left;vertical-align:top}.cmp th{color:var(--mute);font-weight:500;white-space:nowrap}.cmp td.diff{color:var(--acc);font-weight:600}
 #myTabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip.p{background:#f59f0033;color:#e67700}
@@ -114,6 +119,8 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
   </ol>
   <p class="small">token 只存在這支手機的瀏覽器裡，不會寫進網頁，也不會傳到 Discogs 以外的地方。</p>
   <label class="field"><span>市價幣別</span><select id="curIn"><option value="USD">美元 USD</option><option value="JPY">日圓 JPY</option><option value="EUR">歐元 EUR</option><option value="GBP">英鎊 GBP</option></select></label>
+  <label class="field"><span>外觀</span><select id="thIn"><option value="">跟隨系統</option><option value="light">淺色</option><option value="dark">深色</option></select></label>
+  <label class="field"><span>主色</span><select id="acIn"><option value="orange">橘色</option><option value="blue">藍色</option><option value="green">綠色</option><option value="brown">咖啡色</option></select></label>
   <label class="field" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="twdIn" style="width:auto"> 同時顯示約合新台幣</label>
   <div class="row" style="justify-content:flex-end"><button value="cancel" type="submit">取消</button><button class="pri" value="ok" type="submit">儲存</button></div>
 </form></dialog>
@@ -600,13 +607,20 @@ $('#manual').addEventListener('submit',e=>{e.preventDefault();stopScan();lookup(
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanning)stopScan()});
 
 /* ---------- 設定 ---------- */
+function applyLook(th,ac){const r=document.documentElement;if(th)r.dataset.theme=th;else delete r.dataset.theme;if(ac&&ac!=='orange')r.dataset.accent=ac;else delete r.dataset.accent;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#16161a'}
+applyLook(LS.get('theme',''),LS.get('accent','blue'));
+$('#thIn').addEventListener('change',()=>applyLook($('#thIn').value,$('#acIn').value));
+$('#acIn').addEventListener('change',()=>applyLook($('#thIn').value,$('#acIn').value));
 function openSettings(){
+  $('#thIn').value=LS.get('theme','');$('#acIn').value=LS.get('accent','blue');
   $('#tokIn').value=LS.get('token','');$('#curIn').value=LS.get('cur','USD');$('#twdIn').checked=LS.get('twd',true);
   if(!$('#setDlg').open)$('#setDlg').showModal();
 }
 $('#setBtn').addEventListener('click',openSettings);
 $('#setDlg').addEventListener('close',()=>{
-  if($('#setDlg').returnValue!=='ok')return;
+  if($('#setDlg').returnValue!=='ok'){applyLook(LS.get('theme',''),LS.get('accent','blue'));return}
+  LS.set('theme',$('#thIn').value);LS.set('accent',$('#acIn').value);
   const oldCur=LS.get('cur','USD');
   LS.set('token',$('#tokIn').value.trim());LS.set('cur',$('#curIn').value);LS.set('twd',$('#twdIn').checked);
   if(oldCur!==$('#curIn').value&&results.length){results.forEach(it=>it.st=undefined);render();(async()=>{await loadFx();for(const it of results.slice(0,15)){try{it.st=await getStats(it.r.id)}catch{it.st=null}render()}})()}
