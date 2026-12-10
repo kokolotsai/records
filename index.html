@@ -63,6 +63,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .trk .dur{margin-left:auto;color:var(--mute)}
 .trk li{align-items:center}
 .trk .yt{flex:none;width:32px;height:32px;margin-left:8px;border-radius:50%;background:var(--accbg);color:var(--acc);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:13px}
+.trk .yt2,.ytall.yt2{background:none;border:1px solid var(--line);color:var(--mute);font-size:11px;font-weight:700;margin-left:6px}
+.trk .yt2{width:30px;height:30px}
+.ytall.yt2{margin-left:6px}
 .ytall{margin-left:auto;font-size:13px;font-weight:600;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:4px 10px}
 .mxl li{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .mxl li.hit{color:var(--ok);font-weight:700}
@@ -220,6 +223,7 @@ async function dg(path,params={}){
   throw new Error('Discogs 一直回應太頻繁，稍後再試');
 }
 const ytm=q=>'https://music.youtube.com/search?q='+encodeURIComponent(q.trim());
+const spf=q=>'https://open.spotify.com/search/'+encodeURIComponent(q.trim());
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const relCache=new Map(),statCache=new Map();
 async function getRelease(id){if(!relCache.has(id))relCache.set(id,await dg('/releases/'+id));return relCache.get(id)}
@@ -459,7 +463,7 @@ async function openRelease(id){
         <dt>市價</dt><dd class="p">${priceHtml(st)}</dd>
       </dl>
       ${mx.length?`<h3>Matrix / Runout</h3><ul class="mxl">${mx.map(v=>`<li class="${q&&mxMatch(q,[v.replace(/ \(.*\)$/,'')])?'hit':''}">${esc(v)}</li>`).join('')}</ul>`:''}
-      ${tr.length?`<h3 style="display:flex;align-items:center">曲目<a class="ytall" href="${ytm(artist+' '+rel.title)}" target="_blank" rel="noopener">▶ 整張專輯</a></h3><ul class="trk">${tr.map(t=>t.type_==='heading'?`<li><b>${esc(t.title)}</b></li>`:`<li><span class="pos">${esc(t.position)}</span><span>${esc(t.title)}</span><span class="dur">${esc(t.duration)}</span><a class="yt" href="${ytm(((t.artists||[]).map(a=>a.name.replace(/ \(\d+\)$/,'')).join(' ')||artist)+' '+t.title)}" target="_blank" rel="noopener" aria-label="在 YouTube Music 播放 ${esc(t.title)}">▶</a></li>`).join('')}</ul><p class="small">▶ 會在 YouTube Music 搜尋這首歌，手機有裝 App 會直接開啟。</p>`:''}
+      ${tr.length?`<h3 style="display:flex;align-items:center">曲目<a class="ytall" href="${spf(artist+' '+rel.title)}" target="_blank" rel="noopener">▶ 整張專輯</a><a class="ytall yt2" href="${ytm(artist+' '+rel.title)}" target="_blank" rel="noopener" aria-label="整張專輯在 YouTube Music">YT</a></h3><ul class="trk">${tr.map(t=>t.type_==='heading'?`<li><b>${esc(t.title)}</b></li>`:`<li><span class="pos">${esc(t.position)}</span><span>${esc(t.title)}</span><span class="dur">${esc(t.duration)}</span>${(()=>{const q=((t.artists||[]).map(a=>a.name.replace(/ \(\d+\)$/,'')).join(' ')||artist)+' '+t.title;return `<a class="yt" href="${spf(q)}" target="_blank" rel="noopener" aria-label="在 Spotify 播放 ${esc(t.title)}">▶</a><a class="yt yt2" href="${ytm(q)}" target="_blank" rel="noopener" aria-label="在 YouTube Music 播放 ${esc(t.title)}">YT</a>`})()}</li>`).join('')}</ul><p class="small">▶ 在 Spotify 搜尋這首歌；Spotify 找不到時按旁邊的 YT 改用 YouTube Music。有裝 App 會直接開啟。</p>`:''}
       <div class="links"><a href="https://www.discogs.com/release/${id}" target="_blank" rel="noopener">在 Discogs 開啟</a><a href="https://www.discogs.com/sell/release/${id}" target="_blank" rel="noopener">看市集在賣的</a></div>`;
     curRel={id,info:{a:artist,t:rel.title,m:rel.master_id||null,y:rel.year||'',c:rel.country||'',f:fmt,fm:(rel.formats||[])[0]?.name||'',lb:(rel.labels||[]).map(l=>l.name).join(' / '),cat:(rel.labels||[]).map(l=>l.catno).join(' / '),mxd:mx.map(v=>v.replace(/ \(.*\)$/,''))},title:artist+' – '+rel.title,thumb:(rel.images||[])[0]?.uri150||results.find(it=>it.r.id===id)?.r.thumb||'',vinyl:(rel.formats||[]).some(f=>/vinyl/i.test(f.name)),bc:$('#code').value.replace(/\D/g,''),mx:mxQuery&&mxMatch(mxQuery,mx.map(v=>v.replace(/ \(.*\)$/,'')))?mxQuery:''};
     markAdd();fixNav($("#relDlg"));
