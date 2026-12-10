@@ -173,11 +173,14 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
-function fixNav(d){const b=d&&d.querySelector('.nav .back');if(b)b.hidden=![...document.querySelectorAll('dialog[open]')].some(x=>x!==d)}
+function closeTargets(me){const open=[...document.querySelectorAll('dialog[open]')],i=open.indexOf($('#myDlg'));return i>=0&&me!==$('#myDlg')?open.slice(i+1):open}
+function fixNav(d){ // 有上一層才顯示返回；✕ 和返回效果一樣時就不顯示 ✕
+  const b=d&&d.querySelector('.nav .back'),x=d&&d.querySelector('.nav .x');if(!b)return;
+  b.hidden=![...document.querySelectorAll('dialog[open]')].some(o=>o!==d);
+  x.hidden=!b.hidden&&closeTargets(d).length<=1;
+}
 function closeAll(btn){ // ✕：在我的收藏之上的視窗→回到我的收藏；我的收藏本身或其他→全部關閉
-  const open=[...document.querySelectorAll('dialog[open]')],me=btn&&btn.closest('dialog'),my=$('#myDlg'),i=open.indexOf(my);
-  const list=i>=0&&me!==my?open.slice(i+1):open;
-  for(const d of list.reverse())d.close();
+  for(const d of closeTargets(btn&&btn.closest('dialog')).reverse())d.close();
 }
 {const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){sm.call(this);fixNav(this)}}
 const LS={get:(k,d)=>{try{const v=localStorage.getItem('scan.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>localStorage.setItem('scan.'+k,JSON.stringify(v))};
