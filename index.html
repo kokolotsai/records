@@ -209,6 +209,11 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
 .rtg svg{transition:transform .2s}.rtg.shut svg{transform:rotate(-90deg)}
 .tagpick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.tagpick button{border-radius:99px;padding:6px 14px;font-size:14px}.tagpick button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
 .kpi.pr b{color:var(--acc)}
+.row .big{flex:1}
+.lensPick{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;font-weight:600;font-size:15px;color:var(--acc);text-decoration:none;cursor:pointer}
+#lensPrev{display:flex;gap:10px;align-items:center;margin-top:10px}#lensPrev[hidden]{display:none!important}
+#lensImg{width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none}#lensPrev button{flex:1}
+#lensBtn.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
 </style>
 </head>
 <body>
@@ -228,7 +233,19 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
 <section class="view" id="vS" hidden>
   <div class="vh"><h1>掃描</h1></div>
   <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div class="hint" id="camHint">把條碼放進框裡</div></div>
-  <div class="row"><button id="camBtn" class="pri big" type="button">開始掃描</button></div>
+  <div class="row"><button id="camBtn" class="pri big" type="button">掃條碼</button><button id="lensBtn" class="big" type="button">拍封面找</button></div>
+  <div class="mx" id="lensBox" hidden>
+    <p style="font-weight:600;color:var(--ink)">1. 這張是什麼格式？</p>
+    <div class="seg" id="lensFmt"><button type="button" data-v="Vinyl">黑膠</button><button type="button" data-v="CD">CD</button><button type="button" data-v="other">其他</button></div>
+    <div id="lensStep" hidden>
+      <p style="font-weight:600;color:var(--ink);margin-top:12px">2. 拍封面，交給 Google Lens</p>
+      <div class="row" style="margin:0"><label class="lensPick"><input type="file" id="lensFile" accept="image/*" capture="environment" hidden>📷 拍封面</label><a class="lensPick" id="lensOpen" href="https://lens.google.com/" target="_blank" rel="noopener">開啟 Google Lens</a></div>
+      <div id="lensPrev" hidden><img id="lensImg" alt=""><button type="button" class="pri" id="lensShare">用 Google Lens 找這張</button></div>
+      <p class="small" id="lensMsg">拍好後按「用 Google Lens 找這張」，在分享選單選 Google 智慧鏡頭（Google Lens）。手機不能分享的話，用「開啟 Google Lens」直接拍。</p>
+      <p style="font-weight:600;color:var(--ink);margin-top:12px">3. 複製 Lens 找到的專輯名稱，貼回來搜尋</p>
+      <form class="row" id="lensForm" style="margin:0"><input id="lensQ" type="search" autocomplete="off" placeholder="專輯／藝人名稱"><button type="button" id="lensPaste">貼上</button><button type="submit" class="pri">搜尋</button></form>
+    </div>
+  </div>
   <form class="row" id="manual"><input id="code" type="search" enterkeyhint="search" autocomplete="off" placeholder="輸入條碼，或專輯／藝人名稱"><button type="submit">查詢</button></form>
   <div id="status"></div>
   <div class="mx" id="mxBox" hidden>
@@ -421,7 +438,7 @@ function variants(code){
   if(d.length===13&&d[0]==='0')v.push(d.slice(1));
   return v;
 }
-async function lookup(code){
+async function lookup(code,fmt){
   code=String(code).trim();
   const isBc=/^[\d\s-]+$/.test(code);
   if(isBc&&!/\d{6,}/.test(code.replace(/\D/g,''))){status('條碼看起來不完整',true);return}
@@ -439,8 +456,8 @@ async function lookup(code){
       list=(j&&j.results)||[];
       if(list.length)break;
     }
-    else{const j=await dg('/database/search',{q:code,type:'release',per_page:30});list=(j&&j.results)||[]}
-    if(!list.length){status(isBc?'Discogs 找不到條碼 '+code+' 的資料':'Discogs 找不到「'+code+'」',true);return}
+    else{const prm={q:code,type:'release',per_page:30};if(fmt==='Vinyl'||fmt==='CD')prm.format=fmt;const j=await dg('/database/search',prm);list=(j&&j.results)||[];if(fmt==='other')list=list.filter(r=>!(r.format||[]).some(f=>/^(vinyl|cd)$/i.test(f)))}
+    if(!list.length){status(isBc?'Discogs 找不到條碼 '+code+' 的資料':'Discogs 找不到「'+code+'」'+(fmt?'（'+FMTL[fmt]+'）':'')+'，可以刪掉幾個字再試',true);return}
     results=list.map(r=>({r,st:undefined,mx:null}));
     status(`找到 ${list.length} 個版本`+(list.length>1?'，點一下看詳細資料':''));
     $('#mxBox').hidden=!list.some(r=>(r.format||[]).some(f=>/vinyl|lp/i.test(f)));
@@ -735,7 +752,7 @@ const FORMATS=['ean_13','ean_8','upc_a','upc_e','code_128'];
 let stream=null,timer=null,zx=null,scanning=false;
 async function startScan(){
   if(!window.isSecureContext||!navigator.mediaDevices){status('鏡頭需要 https 網址才能使用，請改用手動輸入',true);return}
-  scanning=true;$('#camBtn').textContent='停止掃描';$('#cam').classList.add('on');$('#camHint').textContent='把條碼放進框裡';
+  scanning=true;$('#lensBox').hidden=true;$('#lensBtn').classList.remove('on');$('#camBtn').textContent='停止掃描';$('#cam').classList.add('on');$('#camHint').textContent='把條碼放進框裡';
   try{
     let det=null;
     if('BarcodeDetector'in window){
@@ -765,7 +782,7 @@ function stopScan(){
   scanning=false;clearTimeout(timer);
   if(zx){try{zx.reset()}catch{}zx=null}
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
-  $('#vid').srcObject=null;$('#cam').classList.remove('on');$('#camBtn').textContent='開始掃描';
+  $('#vid').srcObject=null;$('#cam').classList.remove('on');$('#camBtn').textContent='掃條碼';
 }
 function found(code){
   if(!scanning)return;
@@ -983,6 +1000,20 @@ $('#mAcc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#mTwd').addEventListener('change',()=>{LS.set('twd',$('#mTwd').checked);if($('#mTwd').checked)loadFx();render()});
 for(const id of ['#myDlg','#penDlg'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 if(LS.get('twd',true))loadFx().then(()=>{if(tab==='C'||tab==='W')renderTab()});
+/* ---------- 拍封面找（Google Lens） ---------- */
+let lensFmt='',lensFileObj=null;
+const FMTL={Vinyl:'黑膠',CD:'CD',other:'其他格式'};
+function lensDraw(){for(const b of $('#lensFmt').children)b.classList.toggle('on',b.dataset.v===lensFmt);$('#lensStep').hidden=!lensFmt}
+$('#lensBtn').addEventListener('click',()=>{const open=$('#lensBox').hidden;if(scanning)stopScan();$('#lensBox').hidden=!open;$('#lensBtn').classList.toggle('on',open);if(open){lensFmt='';lensDraw();$('#lensBox').scrollIntoView({block:'nearest',behavior:'smooth'})}});
+$('#lensFmt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lensFmt=b.dataset.v;lensDraw()});
+$('#lensFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;lensFileObj=f;$('#lensImg').src=URL.createObjectURL(f);$('#lensPrev').hidden=false;$('#lensMsg').textContent='按「用 Google Lens 找這張」，在分享選單選 Google 智慧鏡頭（Google Lens）。'});
+$('#lensShare').addEventListener('click',async()=>{
+  const f=lensFileObj;if(!f)return;
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});$('#lensMsg').textContent='Lens 找到後，長按複製專輯名稱，回到這裡按「貼上」再「搜尋」。';return}}catch(e){if(e.name==='AbortError')return}
+  $('#lensMsg').textContent='這支手機不能直接分享照片給 Lens。請按「開啟 Google Lens」直接對著封面拍，找到後複製專輯名稱回來貼上。';
+});
+$('#lensPaste').addEventListener('click',async()=>{try{const t=(await navigator.clipboard.readText()).trim();if(t){$('#lensQ').value=t.slice(0,120);}else $('#lensQ').focus()}catch{$('#lensQ').focus();$('#lensMsg').textContent='讀不到剪貼簿，請長按輸入框手動貼上。'}});
+$('#lensForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#lensQ').value.trim();if(!q)return;lookup(q,lensFmt);$('#status').scrollIntoView({block:'start',behavior:'smooth'})});
 go(tab);
 
 /* ---------- Spotify（PKCE，只存在這支手機） ---------- */
