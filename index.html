@@ -696,6 +696,12 @@ async function spAccess(){
 (async()=>{ // 從 Spotify 登入頁回來
   const u=new URL(location.href),code=u.searchParams.get('code'),st=u.searchParams.get('state'),err=u.searchParams.get('error');
   if(!code&&!err)return;
+  if(st&&st.startsWith('desk-')){ // 電腦版的授權：顯示代碼讓使用者貼回電腦版
+    history.replaceState(null,'',SP_REDIR);
+    document.body.insertAdjacentHTML('afterbegin',`<div style="position:fixed;inset:0;z-index:50;background:var(--bg);padding:24px;overflow:auto"><h2>電腦版 Spotify 授權</h2>${err?`<p>沒有完成授權（${esc(err)}）。請回電腦版重新按「連接 Spotify」。</p>`:`<p>請複製下面的代碼，貼回電腦版唱片庫「Discogs 設定」裡的「貼上授權代碼」，再按「完成連接」。代碼幾分鐘內有效、只能用一次。</p><textarea id="dkCode" readonly rows="4" style="width:100%;font:14px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink)">${esc(code)}</textarea><div class="links"><button type="button" class="pri" id="dkCopy">複製代碼</button><button type="button" onclick="this.closest('div[style]').remove()">關閉</button></div>`}</div>`);
+    const b=$('#dkCopy');if(b)b.onclick=async()=>{await copyText(code);b.textContent='已複製 ✓'};
+    return;
+  }
   const pk=LS.get('spPkce',null);history.replaceState(null,'',SP_REDIR);localStorage.removeItem('scan.spPkce');
   if(err||!pk||pk.st!==st){status('Spotify 沒有完成連接'+(err?'（'+err+'）':''),true);return}
   try{await spToken({grant_type:'authorization_code',code,redirect_uri:SP_REDIR,client_id:LS.get('spId','ffcafe7171994452ad1da6c43c6f1c16'),code_verifier:pk.ver});status('已連接 Spotify ✓')}
