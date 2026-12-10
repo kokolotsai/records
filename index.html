@@ -4,27 +4,84 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cut">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#16161a">
-<title>唱片掃碼</title>
+<meta name="theme-color" content="#f6f5f2">
+<title>唱片庫</title>
 <style>
 :root{--al:#d2401f;--ad:#ff6a45;--bl:#fbe4dc;--bd:#3a1d15}
 :root[data-accent=blue]{--al:#2563c9;--ad:#6ea8ff;--bl:#e1ebfb;--bd:#172a45}
 :root[data-accent=green]{--al:#2f7d52;--ad:#5fcf8f;--bl:#ddefe4;--bd:#13311f}
 :root[data-accent=brown]{--al:#8b5a34;--ad:#cf9c6e;--bl:#f0e5d9;--bd:#36271b}
-:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e2e0db;--acc:var(--al);--accbg:var(--bl);--onacc:#fff;--ok:#2b8a3e;--r:14px;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16161a;--card:#222228;--ink:#f2f2f5;--mute:#a0a0a8;--line:#34343c;--acc:var(--ad);--accbg:var(--bd);--onacc:#16161a;--ok:#51cf66;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#16161a;--card:#222228;--ink:#f2f2f5;--mute:#a0a0a8;--line:#34343c;--acc:var(--ad);--accbg:var(--bd);--onacc:#16161a;--ok:#51cf66;color-scheme:dark}
-*{box-sizing:border-box}
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#e2e0db;--soft:#eceae5;--acc:var(--al);--accbg:var(--bl);--onacc:#fff;--ok:#2b8a3e;--r:14px;--tabh:62px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16161a;--card:#222228;--ink:#f2f2f5;--mute:#a0a0a8;--line:#34343c;--soft:#2a2a31;--acc:var(--ad);--accbg:var(--bd);--onacc:#16161a;--ok:#51cf66;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#16161a;--card:#222228;--ink:#f2f2f5;--mute:#a0a0a8;--line:#34343c;--soft:#2a2a31;--acc:var(--ad);--accbg:var(--bd);--onacc:#16161a;--ok:#51cf66;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;font:16px/1.5 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
-h1{font-size:19px;margin:0}
-main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
-button,input,select{font:inherit;color:inherit}
+html{background:var(--bg)}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
 button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;cursor:pointer}
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
 button:disabled{opacity:.5}
 input,select{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-width:0}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* 分頁 */
+.view{max-width:720px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 16px 28px}
+.vh{display:flex;align-items:center;gap:10px;min-height:48px}
+.vh h1{font-size:28px;font-weight:800;margin:0;letter-spacing:.3px}
+.vh .sp{margin-left:auto}
+.vh .ib{border:none;background:none;padding:6px;color:var(--mute);display:flex}
+.vh .ib.on{color:var(--acc)}
+.syncb{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:5px 12px;font-size:13px;background:var(--card)}
+.syncb b{background:#f59f0033;color:#c46a00;border-radius:99px;padding:0 7px;font-size:12px}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px;margin:8px 0}
+.search input{border:none;background:none;padding:10px 0;flex:1;outline:none}
+.search svg{width:17px;height:17px;color:var(--mute)}
+.chips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border-radius:99px;padding:5px 13px;font-size:13.5px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
+.chips button.set{background:var(--accbg);border-color:transparent;color:var(--acc);font-weight:600}
+.chips svg{width:15px;height:15px}
+.sec{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:15px;margin:16px 0 8px}
+.sec .s{font-weight:400;font-size:13px;color:var(--mute)}
+.recent{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px;scroll-snap-type:x mandatory}
+.recent::-webkit-scrollbar{display:none}
+.recent .tile{width:116px;flex:none;scroll-snap-align:start}
+.grid{display:grid;gap:14px 12px;grid-template-columns:repeat(2,1fr)}
+.grid.s{grid-template-columns:repeat(3,1fr);gap:10px 8px}
+.grid.l{grid-template-columns:1fr;gap:18px}
+.tile{cursor:pointer;min-width:0}
+.cvr{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:var(--soft);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.cvr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cvr .ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff;letter-spacing:1px}
+.cvr .bd{position:absolute;left:6px;top:6px;font-size:11px;font-weight:700;border-radius:99px;padding:0 7px;background:#f59f00;color:#fff}
+.cvr .bd.pr{left:auto;right:6px;background:rgba(0,0,0,.55)}
+.tile .tt{font-weight:600;font-size:14px;line-height:1.3;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .ta{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tp{font-size:12.5px;font-weight:600;margin-top:1px}
+.grid.s .tt{font-size:12.5px}.grid.s .ta,.grid.s .tp{font-size:11.5px}
+.grid.l .tt{font-size:16px}
+.lst .li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.lst .li .cvr{width:56px;flex:none;border-radius:6px}
+.lst .li .cvr .ini{font-size:16px}
+.lst .li .m{flex:1;min-width:0}
+.lst .li .tt{font-weight:600;font-size:14.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lst .li .ta{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lst .li .pv{text-align:right;font-size:13px;font-weight:700;flex:none}
+.lst .li .pv small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.tg{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:0 7px;margin:2px 4px 0 0;background:var(--accbg);color:var(--acc)}
+.tg.p{background:#f59f0033;color:#c46a00}
+.empty{text-align:center;color:var(--mute);padding:40px 10px;font-size:14px}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+/* 底部分頁列 */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;align-items:flex-start;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding:7px 4px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabbar button{border:none;background:none;padding:0;width:64px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);position:relative}
+.tabbar button.on{color:var(--acc);font-weight:600}
+.tabbar .scan{width:58px;height:58px;margin-top:-22px;border-radius:50%;background:var(--acc);color:var(--onacc);justify-content:center;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 45%,transparent)}
+.tabbar .scan svg{width:27px;height:27px}
+.tabbar .scan.on{color:var(--onacc);outline:3px solid var(--accbg)}
+.tabbar .dot{position:absolute;top:-2px;right:12px;min-width:16px;height:16px;border-radius:99px;background:#f59f00;color:#fff;font-size:10px;line-height:16px;font-weight:700;padding:0 4px}
+/* 掃描頁 */
 .cam{position:relative;border-radius:var(--r);overflow:hidden;background:#000;aspect-ratio:4/3;display:none}
 .cam.on{display:block}
 .cam video{width:100%;height:100%;object-fit:cover;display:block}
@@ -47,22 +104,71 @@ ul{list-style:none;margin:0;padding:0}
 .p b{font-size:16px}
 .chip{display:inline-block;font-size:12px;border-radius:99px;padding:1px 8px;margin:2px 4px 0 0;background:var(--line)}
 .chip.ok{background:var(--ok);color:#fff}
-dialog{border:none;border-radius:18px;padding:0;width:min(560px,94vw);max-height:88vh;background:var(--card);color:var(--ink)}
+/* 統計 */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi>span{font-size:12.5px;color:var(--mute)}.kpi b{display:block;font-size:21px;font-weight:800;line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums}.kpi small{display:block;font-size:12px;color:var(--mute)}
+.up{color:var(--ok)}.dn{color:#e03131}
+.panel{margin-top:12px}
+.panel h2{font-size:15px;margin:0 0 10px}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
+.bar .n{width:76px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .tr{flex:1;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.bar .tr i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.bar .v{width:30px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.gain{display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer}
+.gain .cvr{width:44px;flex:none;border-radius:6px}.gain .cvr .ini{font-size:14px}
+.gain .m{flex:1;min-width:0}.gain b{font-size:13.5px}
+#trend svg{width:100%;height:150px;display:block}
+/* 更多 */
+.menu{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:8px 0 18px}
+.menu>*{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:none;border-radius:0;background:none;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
+.menu>*:last-child{border-bottom:none}
+.menu .r{margin-left:auto;color:var(--mute);font-size:13.5px;display:flex;align-items:center;gap:6px}
+.menu svg{color:var(--acc)}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:none;background:none;padding:6px 0;font-size:13.5px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.seg button.on{color:var(--ink)}
+.seg button.on{background:var(--card);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.dots{display:flex;gap:12px}
+.dots button{width:26px;height:26px;border-radius:50%;padding:0;border:none}
+.dots button.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.mh{font-size:13px;color:var(--mute);margin:0 4px 4px;font-weight:600}
+/* 對話框：底部抽屜 */
+dialog{border:none;padding:0;width:100%;max-width:640px;max-height:92dvh;margin:auto auto 0;border-radius:20px 20px 0 0;background:var(--card);color:var(--ink);overscroll-behavior:contain}
+dialog[open]{animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
 dialog::backdrop{background:rgba(0,0,0,.5)}
-.dlg{padding:18px}
+.dlg{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
 .dlg h2{margin:0 0 4px;font-size:18px}
-.dlg h3{font-size:14px;color:var(--mute);margin:16px 0 6px}
+.dlg h3,.pb h3{font-size:15px;margin:18px 0 6px;font-weight:700}
 .nav{position:sticky;top:0;z-index:2;display:flex;align-items:center;margin:-18px -18px 8px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
 .nav .back{border:none;background:none;padding:6px 8px;color:var(--acc);font-weight:600}
 .nav .x{margin-left:auto;width:36px;height:36px;padding:0;border-radius:50%;border:none;background:var(--line);font-size:16px;line-height:36px}
-.hero{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--line);margin:8px 0}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+/* 專輯頁：全螢幕 */
+dialog.page{max-width:none;width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0;background:var(--bg)}
+dialog.page[open]{animation:in .24s ease-out}
+@keyframes in{from{transform:translateX(30%);opacity:.3}}
+.hero{position:relative;aspect-ratio:1;max-height:62dvh;width:100%;background:var(--hc,#3a3f4a);overflow:hidden}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.hero .ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:800;color:rgba(255,255,255,.85)}
+.hero::after{content:"";position:absolute;inset:auto 0 0;height:55%;background:linear-gradient(transparent,rgba(0,0,0,.66));pointer-events:none}
+.hero .cb{position:absolute;top:calc(10px + env(safe-area-inset-top));z-index:2;width:38px;height:38px;border-radius:50%;border:none;padding:0;background:rgba(0,0,0,.38);color:#fff;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.hero .cb.l{left:12px}.hero .cb.r{right:12px}
+.hero .ht{position:absolute;left:16px;right:16px;bottom:14px;z-index:1;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.hero .ht h2{margin:0;font-size:26px;line-height:1.2;font-weight:800}
+.hero .ht div{opacity:.92;font-size:15px}
+.hero .ht .tg{background:rgba(255,255,255,.92);color:#1d1d1f;text-shadow:none}
+.hero .ht .tg.a{background:var(--acc);color:var(--onacc)}
+.pb{padding:14px 16px calc(30px + env(safe-area-inset-bottom));background:linear-gradient(color-mix(in srgb,var(--hc,var(--bg)) 22%,var(--bg)),var(--bg) 260px)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button,.acts a{padding:8px 14px;font-size:14px;font-weight:600}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px;margin:0}
 .kv dt{color:var(--mute)}.kv dd{margin:0}
 .trk{font-size:14px;margin:0;padding:0}
-.trk li{display:flex;gap:10px;padding:2px 0;border-bottom:1px dashed var(--line)}
+.trk li{display:flex;gap:10px;padding:2px 0;border-bottom:1px dashed var(--line);align-items:center}
 .trk .pos{color:var(--mute);width:2.6em;flex:none}
 .trk .dur{margin-left:auto;color:var(--mute)}
-.trk li{align-items:center}
 .trk .yt{flex:none;width:32px;height:32px;margin-left:8px;border-radius:50%;background:var(--accbg);color:var(--acc);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:13px}
 .trk .yt2,.ytall.yt2{background:none;border:1px solid var(--line);color:var(--mute);font-size:11px;font-weight:700;margin-left:6px}
 .trk .yt2{width:30px;height:30px}
@@ -74,17 +180,18 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .mxl li{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .mxl li.hit{color:var(--ok);font-weight:700}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.links a{color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+.links a{color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;background:var(--card)}
 .small{font-size:13px;color:var(--mute)}
-#penN:empty{display:none}#penN{background:var(--acc);color:var(--onacc);border-radius:99px;padding:0 7px;font-size:13px}
+.small a{color:var(--acc)}
 .pen{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
 .pen img,.pen .ph{width:48px;height:48px;border-radius:6px;object-fit:cover;flex:none;background:var(--line)}
 .pen .t{flex:1;min-width:0;font-size:14px;line-height:1.3}
 .pen select{padding:6px 8px;font-size:14px}
 .pen button{padding:6px 10px;font-size:14px}
-.addb{display:flex;gap:8px;margin:14px 0 4px}.addb button{flex:1}
-.tagb{font-size:13px;padding:4px 10px;margin:0 6px 6px 0;border-radius:99px}.tagb.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 .pen .st{font-size:12px;color:var(--acc)}
+.addb{display:flex;gap:8px;margin:0 0 4px}.addb button{flex:1;font-weight:600}
+.addb .done{background:var(--ok);border-color:var(--ok);color:#fff}
+.tagb{font-size:13px;padding:4px 10px;margin:0 6px 6px 0;border-radius:99px}.tagb.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 .own{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;display:flex;gap:10px;cursor:pointer;background:var(--card)}
 .own.same{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
 .own img,.own .ph{width:56px;height:56px;border-radius:6px;object-fit:cover;flex:none;background:var(--line)}
@@ -92,23 +199,38 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .own .s{font-size:13px;color:var(--mute)}
 .ownh{font-size:14px;font-weight:700;margin:14px 0 4px}
 .chip.w{background:var(--accbg);color:var(--acc)}.chip.o{background:#1c7ed622;color:#1c7ed6}
-.cmp{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.cmp th,.cmp td{border-bottom:1px dashed var(--line);padding:4px 6px;text-align:left;vertical-align:top}.cmp th{color:var(--mute);font-weight:500;white-space:nowrap}.cmp td.diff{color:var(--acc);font-weight:600}
-#myTabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip.p{background:#f59f0033;color:#e67700}
-.addb .done{background:var(--ok);border-color:var(--ok);color:#fff}
-.small a{color:var(--acc)}
+.cmp{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.cmp th,.cmp td{border-bottom:1px dashed var(--line);padding:4px 6px;text-align:left;vertical-align:top}.cmp th{color:var(--mute);font-weight:500;white-space:nowrap}.cmp td.diff{color:var(--acc);font-weight:600}
 .field{display:block;margin:10px 0}
 .field span{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+.field span b{color:#e03131;font-weight:600}
 .field input,.field select{width:100%}
+.field .bad{border-color:#e03131;box-shadow:0 0 0 1px #e03131 inset}
+#edReq{color:#e03131;font-size:14px;font-weight:600;margin:6px 0 0}
 ol.help{padding-left:20px;font-size:14px;margin:6px 0}
 </style>
 </head>
 <body>
-<header><h1>唱片掃碼</h1><div style="display:flex;gap:8px"><button id="myBtn" type="button">我的收藏 <b id="penN"></b></button><button id="setBtn" type="button">設定</button></div></header>
-<main>
+<section class="view" id="vC" hidden>
+  <div class="vh"><h1>我的收藏</h1><span class="sp"></span><button type="button" class="syncb" id="cSync" hidden>待同步 <b id="penN"></b></button><button type="button" class="ib" id="cFilt" aria-label="篩選與顯示"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button><button type="button" class="ib" id="cMode" aria-label="切換封面／列表"></button></div>
+  <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="cQ" type="search" autocomplete="off" placeholder="搜尋藝人、專輯、型號或條碼"></label>
+  <div class="chips" id="cChips"></div>
+  <div id="cRecent"></div>
+  <div class="sec"><span id="cCnt"></span><button type="button" class="s" id="cSortB" style="border:none;background:none;padding:0;color:var(--mute)"></button></div>
+  <div id="cList"></div>
+</section>
+<section class="view" id="vW" hidden>
+  <div class="vh"><h1>願望清單</h1><span class="sp"></span><button type="button" class="ib" id="wFilt" aria-label="排序與顯示"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button><button type="button" class="ib" id="wMode" aria-label="切換封面／列表"></button></div>
+  <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="wQ" type="search" autocomplete="off" placeholder="搜尋願望清單"></label>
+  <div class="chips" id="wChips"></div>
+  <div class="sec"><span id="wCnt"></span><button type="button" class="s" id="wSortB" style="border:none;background:none;padding:0;color:var(--mute)"></button></div>
+  <div id="wList"></div>
+</section>
+<section class="view" id="vS" hidden>
+  <div class="vh"><h1>掃描</h1></div>
   <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div class="hint" id="camHint">把條碼放進框裡</div></div>
   <div class="row"><button id="camBtn" class="pri big" type="button">開始掃描</button></div>
-  <form class="row" id="manual"><input id="code" inputmode="numeric" autocomplete="off" placeholder="或手動輸入條碼"><button type="submit">查詢</button></form>
+  <form class="row" id="manual"><input id="code" type="search" enterkeyhint="search" autocomplete="off" placeholder="輸入條碼，或專輯／藝人名稱"><button type="submit">查詢</button></form>
   <div id="status"></div>
   <div class="mx" id="mxBox" hidden>
     <p>黑膠可輸入內圈刻的 Matrix / Runout 片段（例如 A1 那面的編號），找出是哪一版。</p>
@@ -116,11 +238,39 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
   </div>
   <div id="ownBox"></div>
   <ul id="results"></ul>
-  <p class="small" id="foot">「我的收藏」只存在這支手機：電腦版的收藏用「傳收藏到手機」更新；在手機加入的唱片要「傳到電腦」才會存進電腦版。市價來自 Discogs 市集；新台幣換算 <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>。</p>
-</main>
+</section>
+<section class="view" id="vT" hidden>
+  <div class="vh"><h1>統計</h1></div>
+  <div id="stats"></div>
+</section>
+<section class="view" id="vM" hidden>
+  <div class="vh"><h1>更多</h1></div>
+  <div class="mh">和電腦版同步</div>
+  <div class="menu">
+    <button type="button" id="mPush"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/></svg>傳到電腦<span class="r" id="mPushN"></span></button>
+    <button type="button" id="mPull"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 14v5h14v-5"/></svg>從電腦版匯入收藏<span class="r" id="mPullAt"></span></button>
+  </div>
+  <div class="mh">設定</div>
+  <div class="menu">
+    <button type="button" id="mSet"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>Discogs、Spotify 與市價<span class="r" id="mSetS"></span></button>
+    <div>外觀<div class="seg" id="mTheme" style="margin-left:auto;width:200px"><button type="button" data-v="">跟隨系統</button><button type="button" data-v="light">淺色</button><button type="button" data-v="dark">深色</button></div></div>
+    <div>主色<div class="dots" id="mAcc" style="margin-left:auto"><button type="button" data-v="orange" style="background:#ff6a45" aria-label="橘色"></button><button type="button" data-v="blue" style="background:#4f8ff0" aria-label="藍色"></button><button type="button" data-v="green" style="background:#3fae73" aria-label="綠色"></button><button type="button" data-v="brown" style="background:#b07f55" aria-label="咖啡色"></button></div></div>
+    <label style="cursor:pointer">換算成新台幣<input type="checkbox" id="mTwd" style="margin-left:auto;width:20px;height:20px"></label>
+  </div>
+  <p class="small" id="foot">收藏存在這支手機的瀏覽器：電腦版的收藏用「傳收藏到手機」更新；在手機加入的唱片要「傳到電腦」才會存進電腦版。市價來自 Discogs 市集；新台幣換算 <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>。</p>
+</section>
+<nav class="tabbar" id="tabbar">
+  <button type="button" data-t="C"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>收藏</button>
+  <button type="button" data-t="W"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>願望清單</button>
+  <button type="button" data-t="S" class="scan" aria-label="掃描"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 9v6M10 9v6M13 9v6M16.5 9v6"/></svg></button>
+  <button type="button" data-t="T"><svg class="i" viewBox="0 0 24 24"><path d="M5 19V11M10 19V6M15 19v-9M20 19V9"/></svg>統計</button>
+  <button type="button" data-t="M"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></svg>更多<span class="dot" id="tabDot" hidden></span></button>
+</nav>
+<dialog id="fltDlg"><div class="dlg" id="fltBody"></div></dialog>
+
 
 <dialog id="setDlg"><form class="dlg" method="dialog" id="setForm">
-  <h2>設定</h2>
+  <div class="nav"><b style="padding:6px 8px">Discogs、Spotify 與市價</b></div>
   <label class="field"><span>Discogs 個人 token</span><input id="tokIn" type="password" autocomplete="off" placeholder="貼上 token"></label>
   <ol class="help">
     <li>用電腦或手機登入 Discogs。</li>
@@ -141,8 +291,6 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
     </ol>只需要 Client ID，不要貼 Client secret。登入資訊只存在這支手機。</details>
   </div>
   <label class="field"><span>市價幣別</span><select id="curIn"><option value="USD">美元 USD</option><option value="JPY">日圓 JPY</option><option value="EUR">歐元 EUR</option><option value="GBP">英鎊 GBP</option></select></label>
-  <label class="field"><span>外觀</span><select id="thIn"><option value="">跟隨系統</option><option value="light">淺色</option><option value="dark">深色</option></select></label>
-  <label class="field"><span>主色</span><select id="acIn"><option value="orange">橘色</option><option value="blue">藍色</option><option value="green">綠色</option><option value="brown">咖啡色</option></select></label>
   <label class="field" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="twdIn" style="width:auto"> 同時顯示約合新台幣</label>
   <div class="row" style="justify-content:flex-end"><button value="cancel" type="submit">取消</button><button class="pri" value="ok" type="submit">儲存</button></div>
 </form></dialog>
@@ -164,26 +312,21 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
 </div></dialog>
 <dialog id="myDlg"><div class="dlg">
   <div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll(this)">✕</button></div>
-  <h2>我的收藏</h2><div class="small" id="myInfo"></div>
-  <div id="mySync" class="own" style="cursor:default;align-items:center;justify-content:space-between" hidden><div><div class="t" id="mySyncT"></div><div class="s">在手機加入的唱片，傳到電腦版才會存進電腦的唱片庫。</div></div><button type="button" class="pri" id="mySyncB" style="flex:none">傳到電腦</button></div>
-  <div class="links" style="margin:8px 0 0" id="myTabs"><button type="button" data-f="">全部</button><button type="button" data-f="c">收藏</button><button type="button" data-f="w">願望清單</button></div>
-  <div id="mySearchW"><input id="myQ" type="search" autocomplete="off" placeholder="搜尋藝人、專輯、型號或條碼" style="width:100%;margin:10px 0 4px">
-  <div class="small" id="myCnt"></div><ul id="myList"></ul></div>
-  <h3>從電腦版匯入</h3>
+  <h2>從電腦版匯入收藏</h2><div class="small" id="myInfo"></div>
   <p class="small">在電腦版唱片庫「匯出與匯入 → 傳收藏到手機」下載檔案或複製文字，再選取檔案或貼上。新匯入的會取代舊的。</p>
   <textarea id="myTxt" rows="2" placeholder='貼上 {"app":"record-shelf-phone",…}' style="width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px;font:12px ui-monospace,Menlo,monospace;color:inherit"></textarea>
   <div class="links" style="margin-top:6px"><button type="button" class="pri" id="myImp">匯入</button><button type="button" id="myPick">選取檔案</button><button type="button" id="myClr">清除手機上的收藏</button></div>
   <input type="file" id="myFile" accept=".json,.txt,application/json,text/plain" hidden>
   <p class="small" id="myMsg" style="font-weight:600"></p>
 </div></dialog>
-<dialog id="ownDlg"><div class="dlg" id="ownBody"></div></dialog>
+<dialog id="ownDlg" class="page"><div id="ownBody"></div></dialog>
 <dialog id="edDlg"><form class="dlg" method="dialog" id="edForm">
   <h2 id="edTitle">編輯狀況</h2><div class="small" id="edSub"></div>
   <div id="edC">
-    <label class="field"><span>入手狀態</span><select id="eStatus"><option value="">—</option><option>全新未拆</option><option>全新已拆</option><option>二手</option></select></label>
-    <label class="field"><span>唱片品相</span><select id="eMedia"></select></label>
-    <label class="field"><span>封套品相</span><select id="eSleeve"></select></label>
-    <label class="field" id="eColorW"><span>膠色</span><select id="eColor"><option value="">—</option><option>黑色</option><option>純色</option><option>混色</option><option>圖膠</option></select></label>
+    <label class="field"><span>入手狀態 <b>*</b></span><select id="eStatus"><option value="">—</option><option>全新未拆</option><option>全新已拆</option><option>二手</option></select></label>
+    <label class="field"><span>唱片品相 <b>*</b></span><select id="eMedia"></select></label>
+    <label class="field"><span>封套品相 <b>*</b></span><select id="eSleeve"></select></label>
+    <label class="field" id="eColorW"><span>膠色 <b>*</b></span><select id="eColor"><option value="">—</option><option>黑色</option><option>純色</option><option>混色</option><option>圖膠</option></select></label>
     <label class="field"><span>標籤（用逗號分隔，或點下方加入）</span><input id="eTags" autocomplete="off"></label>
     <div id="eTagPick"></div>
     <div class="field"><span class="small">購入價格</span><div style="display:flex;gap:8px"><select id="eCur" style="width:auto;flex:none"></select><input id="eAmt" inputmode="decimal" placeholder="金額" style="flex:1"></div></div>
@@ -195,20 +338,20 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
     <label class="field"><span>目標價格</span><input id="eTarget" autocomplete="off" placeholder="例：NT$1000 以下"></label>
   </div>
   <label class="field"><span>備註</span><textarea id="eNote" rows="2" style="width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;font:inherit;color:inherit"></textarea></label>
-  <div class="row" style="justify-content:flex-end"><button value="cancel" type="submit">取消</button><button class="pri" value="ok" type="submit">儲存</button></div>
+  <p id="edReq" hidden></p><div class="row" style="justify-content:flex-end"><button value="cancel" type="submit">取消</button><button class="pri" value="ok" type="submit" id="edOk">儲存</button></div>
 </form></dialog>
-<dialog id="relDlg"><div class="dlg" id="relBody"></div></dialog>
+<dialog id="relDlg" class="page"><div id="relBody"></div></dialog>
 
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
-function closeTargets(me){const open=[...document.querySelectorAll('dialog[open]')],i=open.indexOf($('#myDlg'));return i>=0&&me!==$('#myDlg')?open.slice(i+1):open}
+function closeTargets(me){return [...document.querySelectorAll('dialog[open]')]}
 function fixNav(d){ // 有上一層才顯示返回；✕ 和返回效果一樣時就不顯示 ✕
   const b=d&&d.querySelector('.nav .back'),x=d&&d.querySelector('.nav .x');if(!b)return;
   b.hidden=![...document.querySelectorAll('dialog[open]')].some(o=>o!==d);
   x.hidden=!b.hidden&&closeTargets(d).length<=1;
 }
-function closeAll(btn){ // ✕：在我的收藏之上的視窗→回到我的收藏；我的收藏本身或其他→全部關閉
+function closeAll(btn){ // ✕：全部關閉，回到分頁
   for(const d of closeTargets(btn&&btn.closest('dialog')).reverse())d.close();
 }
 {const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){sm.call(this);fixNav(this);const f=document.activeElement;if(f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)&&this.contains(f)){f.blur();this.setAttribute('tabindex','-1');this.focus({preventScroll:true})}}}
@@ -281,21 +424,24 @@ function variants(code){
 }
 async function lookup(code){
   code=String(code).trim();
-  if(!/\d{6,}/.test(code.replace(/\D/g,''))){status('條碼看起來不完整',true);return}
-  $('#code').value=code.replace(/\D/g,'');
+  const isBc=/^[\d\s-]+$/.test(code);
+  if(isBc&&!/\d{6,}/.test(code.replace(/\D/g,''))){status('條碼看起來不完整',true);return}
+  if(!isBc&&code.length<2){status('請輸入條碼，或專輯／藝人名稱',true);return}
+  if(isBc)$('#code').value=code.replace(/\D/g,'');
   results=[];mxQuery='';$('#mxIn').value='';render();
   $('#mxBox').hidden=true;
-  showOwnByCode(code);
+  if(isBc)showOwnByCode(code);else $('#ownBox').innerHTML='';
   status('查詢 '+code+' …');
   try{
     if(LS.get('twd',true))loadFx();
     let list=[];
-    for(const v of variants(code)){
+    if(isBc)for(const v of variants(code)){
       const j=await dg('/database/search',{barcode:v,type:'release',per_page:50});
       list=(j&&j.results)||[];
       if(list.length)break;
     }
-    if(!list.length){status('Discogs 找不到條碼 '+code+' 的資料',true);return}
+    else{const j=await dg('/database/search',{q:code,type:'release',per_page:30});list=(j&&j.results)||[]}
+    if(!list.length){status(isBc?'Discogs 找不到條碼 '+code+' 的資料':'Discogs 找不到「'+code+'」',true);return}
     results=list.map(r=>({r,st:undefined,mx:null}));
     status(`找到 ${list.length} 個版本`+(list.length>1?'，點一下看詳細資料':''));
     $('#mxBox').hidden=!list.some(r=>(r.format||[]).some(f=>/vinyl|lp/i.test(f)));
@@ -329,7 +475,7 @@ function trackHtml(rel,artist){const tr=(rel.tracklist||[]).filter(t=>t.type_!==
 /* ---------- 我的收藏（從電腦版匯入，唯讀） ---------- */
 const SYMS={TWD:'NT$',USD:'US$',JPY:'¥',EUR:'€',GBP:'£',HKD:'HK$',CNY:'RMB ',KRW:'₩'};
 function pendToItem(x,i){
-  const e=x.ed||{},o={...(x.info||{}),k:'p'+i,pi:i,p:1,id:x.id,bc:x.bc||'',mx:x.mx||'',img:x.thumb||''};
+  const e=x.ed||{},o={...(x.info||{}),k:'p'+i,pi:i,p:1,id:x.id,bc:x.bc||'',mx:x.mx||'',img:x.thumb||'',ad:x.at||''};
   if(!o.a){const m=String(x.title||'').split(' – ');o.a=m[0];o.t=m.slice(1).join(' – ')||m[0]}
   if(x.to==='W')Object.assign(o,{w:1,pr:e.priority||'中',tp:e.target||'',n:e.note||''});
   else Object.assign(o,{st:e.status||'',mc:e.mediaCond||'',sc:e.sleeveCond||'',vc:e.vinylColor||'',tg:e.tags||[],bp:e.buyAmt?(/^[\d,.\s]+$/.test(e.buyAmt)?(SYMS[e.buyCur]||'NT$')+e.buyAmt.replace(/[,\s]/g,''):e.buyAmt):'',bd:e.buyDate||'',bw:e.buyWhere||'',n:e.note||''});
@@ -367,28 +513,30 @@ function ownSection(rel){
   return `<div class="ownh">${same.some(i=>!i.w)?'✓ 你已經有這一版':same.length?'這一版在你的願望清單':'收藏或願望清單裡的其他版本'}</div>${mine.map(i=>ownCard(i,same.includes(i))).join('')}${table}`;
 }
 function openOwn(k){
-  if($('#ownDlg').open&&$('#relDlg').open){$('#relDlg').close();}
+  if($('#ownDlg').open&&$('#relDlg').open)$('#relDlg').close();
   const i=myItems().find(x=>x.k===k);if(!i)return;
   const row=(h,v)=>v?`<dt>${h}</dt><dd>${esc(v)}</dd>`:'';
-  const back=$('#myDlg').open||$('#relDlg').open;
-  $('#ownBody').dataset.k=k;
-  $('#ownBody').innerHTML=`<div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll(this)">✕</button></div>
-    <h2>${esc(i.t)}</h2><div class="small">${esc(i.a)}${i.w?'・願望清單':''}</div>
-    ${i.img?`<img class="hero" src="${esc(i.img)}" alt="">`:''}
-    <dl class="kv">${row('格式',i.f||i.fm)}${row('發行',[i.c,i.y].filter(Boolean).join('・'))}${row('廠牌',[i.lb,i.cat].filter(Boolean).join(' – '))}${row('條碼',i.bc)}
-    ${i.id&&LS.get('token','')?`<dt>市價</dt><dd class="p" id="ownPrice"><span class="small">讀取中…</span></dd>`:''}${row('入手狀態',i.st)}${row('唱片品相',i.mc&&gl(i.mc))}${row('封套品相',i.sc&&gl(i.sc))}${row('膠色',i.vc)}${row('標籤',(i.tg||[]).join('、'))}
-    ${row('購入',[i.bp,i.bd,i.bw].filter(Boolean).join('，'))}${row('想入手',i.pr)}${row('目標價格',i.tp)}${row('Matrix（我的）',i.mx)}${row('備註',i.n)}</dl>
-    ${(i.mxd||[]).length?`<h3>Discogs 上的 Matrix</h3><ul class="mxl">${i.mxd.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}
-    ${i.p?`<p class="small">在手機加入，還沒傳到電腦版。</p><div class="links"><button type="button" class="pri" data-ped="${i.pi}">編輯狀況</button><button type="button" data-pdel="${i.pi}">從手機移除</button></div>`:''}
+  const B=$('#ownBody'),wasOpen=$('#ownDlg').open;B.dataset.k=k;
+  const tags=[i.p&&'<span class="tg p">待同步</span>',i.w?`<span class="tg a">願望清單${i.pr?'・'+esc(i.pr):''}</span>`:i.st&&`<span class="tg a">${esc(i.st)}</span>`,!i.w&&i.vc&&`<span class="tg">${esc(i.vc)}膠</span>`,...(i.tg||[]).map(t=>`<span class="tg">${esc(t)}</span>`)].filter(Boolean);
+  const exP=priceOf(i),live=i.id&&LS.get('token','');
+  B.innerHTML=heroHtml({img:i.im||i.img,title:i.t,sub:[i.a,i.y].filter(Boolean).join(' · '),tags,i,dlg:$('#ownDlg')})+`<div class="pb">
+    ${i.p?`<div class="acts"><button type="button" class="pri" data-ped="${i.pi}">編輯狀況</button><button type="button" data-pdel="${i.pi}">從手機移除</button></div><p class="small">在手機加入，還沒傳到電腦版。</p>`:''}
+    ${i.w?`<h3>願望清單</h3><dl class="kv">${row('想入手',i.pr||'中')}${row('目標價格',i.tp)}${row('備註',i.n)}</dl>`
+      :`<h3>我的這張</h3>${i.st||i.mc||i.sc||i.bp||i.vc?`<dl class="kv">${row('入手狀態',i.st)}${row('唱片品相',i.mc&&gl(i.mc))}${row('封套品相',i.sc&&gl(i.sc))}${row('膠色',i.vc)}${row('標籤',(i.tg||[]).join('、'))}${row('購入',[i.bp,i.bd,i.bw].filter(Boolean).join('，'))}${row('Matrix（我的）',i.mx)}${row('備註',i.n)}</dl>`:'<p class="small">還沒填狀況。</p>'}`}
+    <h3>參考市價</h3><div class="p" id="ownPrice">${live?'<span class="small">讀取中…</span>':exP?priceHtml({lowest_price:{value:exP.v,currency:exP.c},num_for_sale:i.ps||1}).replace(/・\d+ 件在售/,''):'<span class="small">'+(i.id?'到「更多」設定 Discogs token 後可看即時市價。':'Discogs 沒有這張，無法查市價。')+'</span>'}</div>
+    <h3>版本資訊</h3><dl class="kv">${row('格式',i.f||i.fm)}${row('發行',[i.c,i.y].filter(Boolean).join('・'))}${row('廠牌',[i.lb,i.cat].filter(Boolean).join(' – '))}${row('風格',genresOf(i).join('、'))}${row('條碼',i.bc)}</dl>
     ${i.id?`<div id="ownTrk"><h3>曲目</h3><p class="small">讀取中…</p></div>`:''}
-    ${i.id?`<div class="links"><a href="https://www.discogs.com/release/${i.id}" target="_blank" rel="noopener">在 Discogs 開啟</a><a href="https://www.discogs.com/sell/release/${i.id}" target="_blank" rel="noopener">看市集在賣的</a></div>`:''}`;
-  if(!$('#ownDlg').open)$('#ownDlg').showModal();else fixNav($('#ownDlg'));
-  if(i.id&&!LS.get('token','')){$('#ownTrk').innerHTML='<h3>曲目</h3><p class="small">在「設定」貼上 Discogs token 後才能讀取曲目。</p>'}
-  else if(i.id){const k=i.k;
-    (async()=>{let st=null;try{if(LS.get('twd',true))await loadFx();st=await getStats(i.id)}catch{}const el=$('#ownPrice');if(el&&$('#ownBody').dataset.k===k)el.innerHTML=priceHtml(st)})();
-    getRelease(i.id).then(rel=>{const box=$('#ownTrk');if(!box||!$('#ownDlg').open||$('#ownBody').dataset.k!==k)return;
+    ${(i.mxd||[]).length?`<h3>Discogs 上的 Matrix</h3><ul class="mxl">${i.mxd.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}
+    ${i.id?`<div class="links"><a href="https://www.discogs.com/release/${i.id}" target="_blank" rel="noopener">在 Discogs 開啟</a><a href="https://www.discogs.com/sell/release/${i.id}" target="_blank" rel="noopener">看市集在賣的</a></div>`:''}</div>`;
+  if(!wasOpen)$('#ownDlg').showModal();
+  $('#ownDlg').scrollTop=0;heroColor(B,i.im||i.img);
+  if(i.id&&!LS.get('token','')){$('#ownTrk').innerHTML='<h3>曲目</h3><p class="small">到「更多」貼上 Discogs token 後才能讀取曲目。</p>'}
+  else if(i.id){
+    (async()=>{let st=null;try{if(LS.get('twd',true))await loadFx();st=await getStats(i.id)}catch{}const el=$('#ownPrice');if(el&&B.dataset.k===k)el.innerHTML=priceHtml(st)})();
+    getRelease(i.id).then(rel=>{const box=$('#ownTrk');if(!box||!$('#ownDlg').open||B.dataset.k!==k)return;
     const artist=(rel&&rel.artists||[]).map(a=>a.name.replace(/ \(\d+\)$/,'')).join(', ')||i.a;
-    box.innerHTML=rel?trackHtml(rel,artist)||'<p class="small">Discogs 沒有曲目資料。</p>':'<p class="small">找不到這一版的資料。</p>';spResolve(box)})
+    if(rel&&!(i.im||i.img)&&(rel.images||[])[0]){const h=B.querySelector('.hero');h.insertAdjacentHTML('afterbegin',`<img src="${esc(rel.images[0].uri)}" alt="" onerror="this.remove()">`);heroColor(B,rel.images[0].uri)}
+    box.innerHTML=rel?trackHtml(rel,artist)||'<h3>曲目</h3><p class="small">Discogs 沒有曲目資料。</p>':'<p class="small">找不到這一版的資料。</p>';spResolve(box)})
    .catch(e=>{const box=$('#ownTrk');if(box)box.innerHTML='<h3>曲目</h3><p class="small">讀不到曲目：'+esc(e.message)+'</p>'})}
 }
 document.addEventListener('click',e=>{
@@ -398,21 +546,11 @@ document.addEventListener('click',e=>{
   const pd=e.target.closest('[data-pdel]');if(pd&&confirm('從手機移除這張？（還沒傳到電腦版）')){const l=pend();l.splice(+pd.dataset.pdel,1);savePend(l);$('#ownDlg').close();refreshAll()}
 });
 $('#ownDlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
-let myF='';
-function refreshAll(){if($('#myDlg').open)renderMy();if($('#penDlg').open)renderPend();render();showOwnByCode($('#code').value);markAdd()}
+function refreshAll(){if($('#myDlg').open)renderMy();if($('#penDlg').open)renderPend();render();showOwnByCode($('#code').value);markAdd();renderTab()}
 function renderMy(){
-  const d=LS.get('coll',null),all=myItems(),np=pend().length;
-  const nc=all.filter(i=>!i.w).length,nw=all.length-nc;
-  $('#myInfo').textContent=(all.length?`收藏 ${nc} 張、願望清單 ${nw} 張。`:'')+(d?`電腦版資料日期 ${d.at}`:'還沒有從電腦版匯入收藏。');
-  $('#mySync').hidden=!np;$('#mySyncT').textContent=`${np} 張待同步到電腦`;
-  $('#mySearchW').hidden=$('#myTabs').hidden=!all.length;$('#myClr').hidden=!d;
-  for(const b of document.querySelectorAll('#myTabs button'))b.classList.toggle('on',b.dataset.f===myF);
-  const items=all.filter(i=>!myF||(myF==='w')===!!i.w);
-  const q=nn($('#myQ').value),qd=digits($('#myQ').value);
-  const hit=items.filter(i=>!q||nn([i.a,i.t,i.cat,i.lb].join(' ')).includes(q)||(qd.length>=5&&digits(i.bc).includes(qd)));
-  hit.sort((a,b)=>(b.p||0)-(a.p||0)||(a.w||0)-(b.w||0)||String(a.a).localeCompare(String(b.a))||String(a.t).localeCompare(String(b.t)));
-  $('#myCnt').textContent=q?`找到 ${hit.length} 張`:'';
-  $('#myList').innerHTML=hit.slice(0,80).map(i=>ownCard(i,false)).join('')+(hit.length>80?`<p class="small">還有 ${hit.length-80} 張，請輸入關鍵字縮小範圍。</p>`:'');
+  const d=LS.get('coll',null),all=myItems(),nc=all.filter(i=>!i.w&&!i.p).length,nw=all.filter(i=>i.w&&!i.p).length;
+  $('#myInfo').textContent=d?`目前手機上有電腦版的收藏 ${nc} 張、願望清單 ${nw} 張（電腦版資料日期 ${d.at}）。`:'還沒有從電腦版匯入收藏。';
+  $('#myClr').hidden=!d;
 }
 function importMy(t){
   const m=$('#myMsg');
@@ -420,21 +558,17 @@ function importMy(t){
     const i=t.indexOf('{');if(i<0)throw 0;
     const j=JSON.parse(t.slice(i,t.lastIndexOf('}')+1));
     if(j.app!=='record-shelf-phone'||!Array.isArray(j.items))throw 1;
-    try{LS.set('coll',{at:j.at||'',items:j.items})}catch{m.textContent='手機瀏覽器空間不夠，無法存入。';m.style.color='#e03131';return}
+    try{LS.set('coll',{at:j.at||'',items:j.items,hist:Array.isArray(j.hist)?j.hist.slice(-120):[]})}catch{m.textContent='手機瀏覽器空間不夠，無法存入。';m.style.color='#e03131';return}
     const l=pend(),keep=l.filter(x=>!j.items.some(i=>i.id&&i.id===x.id&&!!i.w===(x.to==='W'))),done=l.length-keep.length;
     savePend(keep);
     m.style.color='';m.textContent=`已匯入 ${j.items.length} 張。`+(done?`其中 ${done} 張手機加入的已經在電腦版，已標記為同步完成。`:'');$('#myTxt').value='';renderMy();
     refreshAll();
   }catch(e){m.style.color='#e03131';m.textContent=e===1?'這不是電腦版「傳收藏到手機」的資料。':'看不懂這段內容，可能複製時被截斷了，建議改用檔案。'}
 }
-$('#myBtn').addEventListener('click',()=>{$('#myMsg').textContent='';renderMy();$('#myDlg').showModal()});
-$('#myQ').addEventListener('input',renderMy);
-$('#myTabs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){myF=b.dataset.f;renderMy()}});
-$('#mySyncB').addEventListener('click',()=>{renderPend();$('#penMsg').textContent='';$('#penDlg').showModal()});
 $('#myImp').addEventListener('click',()=>importMy($('#myTxt').value));
 $('#myPick').addEventListener('click',()=>$('#myFile').click());
 $('#myFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)importMy(await f.text())});
-$('#myClr').addEventListener('click',()=>{if(confirm('清除手機上的收藏資料？電腦版不受影響。')){localStorage.removeItem('scan.coll');renderMy();render();$('#ownBox').innerHTML=''}});
+$('#myClr').addEventListener('click',()=>{if(confirm('清除手機上的收藏資料？電腦版不受影響。')){localStorage.removeItem('scan.coll');renderMy();render();$('#ownBox').innerHTML='';renderTab()}});
 
 /* ---------- Matrix ---------- */
 const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -464,36 +598,35 @@ $('#mxForm').addEventListener('submit',async e=>{
 async function openRelease(id){
   const body=$('#relBody');
   curRel=null;
-  body.innerHTML='<p class="small">讀取中…</p>';
+  body.innerHTML=heroHtml({img:'',title:'讀取中…',sub:'',tags:[],dlg:$('#relDlg')})+'<div class="pb"></div>';
   if(!$('#relDlg').open)$('#relDlg').showModal();
+  $('#relDlg').scrollTop=0;
   try{
     const[rel,st]=[await getRelease(id),await getStats(id).catch(()=>null)];
-    if(!rel){body.innerHTML='<p>找不到這個版本</p>';return}
+    if(!rel){body.querySelector('.pb').innerHTML='<p>找不到這個版本</p>';return}
     const artist=(rel.artists||[]).map(a=>a.name.replace(/ \(\d+\)$/,'')).join(', ');
-    const img=(rel.images||[])[0];
+    const img=(rel.images||[])[0]?.uri||'';
     const fmt=(rel.formats||[]).map(f=>[f.qty>1?f.qty+'×':'',f.name,(f.descriptions||[]).join(', '),f.text].filter(Boolean).join(' ')).join('；');
     const labels=(rel.labels||[]).map(l=>l.name+(l.catno?' – '+l.catno:'')).join('；');
     const mx=mxVals(rel);
-    const tr=(rel.tracklist||[]).filter(t=>t.type_!=='heading'||t.title);
-    const q=mxQuery;
-    body.innerHTML=`<div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll(this)">✕</button></div>
-      <h2>${esc(rel.title)}</h2><div class="small">${esc(artist)}</div>
-      ${img?`<img class="hero" src="${esc(img.uri)}" alt="">`:''}
-      ${ownSection(rel)}
+    const q=mxQuery,ow=ownFor(rel);
+    const tags=[ow.same.some(i=>!i.w)?'<span class="tg a">已在收藏</span>':ow.same.length?'<span class="tg a">在願望清單</span>':ow.other.some(i=>!i.w)?'<span class="tg">收藏有別版</span>':'',rel.country&&`<span class="tg">${esc(rel.country)}</span>`].filter(Boolean);
+    body.innerHTML=heroHtml({img,title:rel.title,sub:[artist,rel.year].filter(Boolean).join(' · '),tags,dlg:$('#relDlg')})+`<div class="pb">
       <div class="addb"><button type="button" data-to="C">＋ 加到收藏</button><button type="button" data-to="W">＋ 加到願望清單</button></div>
-      <dl class="kv">
+      ${ownSection(rel)}
+      <h3>參考市價</h3><div class="p">${priceHtml(st)}</div>
+      <h3>版本資訊</h3><dl class="kv">
         <dt>格式</dt><dd>${esc(fmt)}</dd>
         <dt>發行</dt><dd>${esc([rel.country,rel.released||rel.year].filter(Boolean).join('・'))}</dd>
         <dt>廠牌</dt><dd>${esc(labels)}</dd>
         ${rel.genres?`<dt>風格</dt><dd>${esc([...(rel.genres||[]),...(rel.styles||[])].join('、'))}</dd>`:''}
-        <dt>市價</dt><dd class="p">${priceHtml(st)}</dd>
       </dl>
       ${mx.length?`<h3>Matrix / Runout</h3><ul class="mxl">${mx.map(v=>`<li class="${q&&mxMatch(q,[v.replace(/ \(.*\)$/,'')])?'hit':''}">${esc(v)}</li>`).join('')}</ul>`:''}
       ${trackHtml(rel,artist)}
-      <div class="links"><a href="https://www.discogs.com/release/${id}" target="_blank" rel="noopener">在 Discogs 開啟</a><a href="https://www.discogs.com/sell/release/${id}" target="_blank" rel="noopener">看市集在賣的</a></div>`;
-    curRel={id,info:{a:artist,t:rel.title,m:rel.master_id||null,y:rel.year||'',c:rel.country||'',f:fmt,fm:(rel.formats||[])[0]?.name||'',lb:(rel.labels||[]).map(l=>l.name).join(' / '),cat:(rel.labels||[]).map(l=>l.catno).join(' / '),mxd:mx.map(v=>v.replace(/ \(.*\)$/,''))},title:artist+' – '+rel.title,thumb:(rel.images||[])[0]?.uri150||results.find(it=>it.r.id===id)?.r.thumb||'',vinyl:(rel.formats||[]).some(f=>/vinyl/i.test(f.name)),bc:$('#code').value.replace(/\D/g,''),mx:mxQuery&&mxMatch(mxQuery,mx.map(v=>v.replace(/ \(.*\)$/,'')))?mxQuery:''};
-    markAdd();fixNav($("#relDlg"));spResolve(body);
-  }catch(e){body.innerHTML=`<p style="color:#e03131">${esc(e.message)}</p><button type="button" onclick="this.closest('dialog').close()">關閉</button>`}
+      <div class="links"><a href="https://www.discogs.com/release/${id}" target="_blank" rel="noopener">在 Discogs 開啟</a><a href="https://www.discogs.com/sell/release/${id}" target="_blank" rel="noopener">看市集在賣的</a></div></div>`;
+    curRel={id,info:{a:artist,t:rel.title,m:rel.master_id||null,y:rel.year||'',c:rel.country||'',f:fmt,fm:(rel.formats||[])[0]?.name||'',lb:(rel.labels||[]).map(l=>l.name).join(' / '),cat:(rel.labels||[]).map(l=>l.catno).join(' / '),mxd:mx.map(v=>v.replace(/ \(.*\)$/,'')),g:[...(rel.genres||[]),...(rel.styles||[])].join(', '),im:img,pl:st&&st.lowest_price?st.lowest_price.value:null,pc:st&&st.lowest_price?st.lowest_price.currency:'',ps:st?st.num_for_sale||0:0},title:artist+' – '+rel.title,thumb:(rel.images||[])[0]?.uri150||results.find(it=>it.r.id===id)?.r.thumb||'',vinyl:(rel.formats||[]).some(f=>/vinyl/i.test(f.name)),bc:$('#code').value.replace(/\D/g,''),mx:mxQuery&&mxMatch(mxQuery,mx.map(v=>v.replace(/ \(.*\)$/,'')))?mxQuery:''};
+    markAdd();spResolve(body);heroColor(body,img);
+  }catch(e){body.querySelector('.pb').innerHTML=`<p style="color:#e03131">${esc(e.message)}</p><button type="button" onclick="this.closest('dialog').close()">關閉</button>`}
 }
 $('#relDlg').addEventListener('click',e=>{
   if(e.target===e.currentTarget){e.currentTarget.close();return}
@@ -508,7 +641,7 @@ $('#relDlg').addEventListener('click',e=>{
 /* ---------- 待加入 ---------- */
 let curRel=null;
 const pend=()=>LS.get('pending',[]);
-function savePend(l){LS.set('pending',l);$('#penN').textContent=l.length||''}
+function savePend(l){LS.set('pending',l);$('#penN').textContent=l.length||'';const d=$('#tabDot');if(d){d.textContent=l.length;d.hidden=!l.length}if($('#cSync'))$('#cSync').hidden=!l.length}
 function markAdd(){
   const l=pend();
   for(const b of document.querySelectorAll('.addb button')){
@@ -553,8 +686,16 @@ function openEd(i){
   $('#eCur').value=e.buyCur||LS.get('buyCur','TWD');$('#eAmt').value=e.buyAmt||'';
   $('#eDate').value=e.buyDate||(x.to==='C'&&!x.ed?new Date().toLocaleDateString('sv-SE'):'');$('#eWhere').value=e.buyWhere||'';
   $('#ePri').value=e.priority||'中';$('#eTarget').value=e.target||'';$('#eNote').value=e.note||'';
+  $('#edReq').hidden=true;for(const id of ['#eStatus','#eMedia','#eSleeve','#eColor'])$(id).classList.remove('bad');
   $('#edDlg').showModal();
 }
+$('#edOk').addEventListener('click',e=>{
+  const x=pend()[edIdx];if(!x||x.to!=='C')return;
+  const miss=[['#eStatus','入手狀態'],['#eMedia','唱片品相'],['#eSleeve','封套品相'],...(x.vinyl===false?[]:[['#eColor','膠色']])].filter(([id])=>!$(id).value);
+  for(const id of ['#eStatus','#eMedia','#eSleeve','#eColor'])$(id).classList.toggle('bad',miss.some(m=>m[0]===id));
+  $('#edReq').hidden=!miss.length;
+  if(miss.length){e.preventDefault();$('#edReq').textContent='請填：'+miss.map(m=>m[1]).join('、');$(miss[0][0]).scrollIntoView({block:'center'})}
+});
 $('#edDlg').addEventListener('close',()=>{
   if($('#edDlg').returnValue!=='ok'||edIdx<0)return;
   const l=pend(),x=l[edIdx];if(!x)return;
@@ -644,25 +785,203 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanning)s
 function applyLook(th,ac){const r=document.documentElement;if(th)r.dataset.theme=th;else delete r.dataset.theme;if(ac&&ac!=='orange')r.dataset.accent=ac;else delete r.dataset.accent;
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#16161a'}
 applyLook(LS.get('theme',''),LS.get('accent','blue'));
-$('#thIn').addEventListener('change',()=>applyLook($('#thIn').value,$('#acIn').value));
-$('#acIn').addEventListener('change',()=>applyLook($('#thIn').value,$('#acIn').value));
 function openSettings(){
   spShow();
-  $('#thIn').value=LS.get('theme','');$('#acIn').value=LS.get('accent','blue');
   $('#tokIn').value=LS.get('token','');$('#curIn').value=LS.get('cur','USD');$('#twdIn').checked=LS.get('twd',true);
   if(!$('#setDlg').open)$('#setDlg').showModal();
 }
-$('#setBtn').addEventListener('click',openSettings);
 $('#setDlg').addEventListener('close',()=>{
-  if($('#setDlg').returnValue!=='ok'){applyLook(LS.get('theme',''),LS.get('accent','blue'));return}
-  LS.set('theme',$('#thIn').value);LS.set('accent',$('#acIn').value);
+  if($('#setDlg').returnValue!=='ok')return;
   const oldCur=LS.get('cur','USD');
   LS.set('token',$('#tokIn').value.trim());LS.set('cur',$('#curIn').value);LS.set('twd',$('#twdIn').checked);
   if(oldCur!==$('#curIn').value&&results.length){results.forEach(it=>it.st=undefined);render();(async()=>{await loadFx();for(const it of results.slice(0,15)){try{it.st=await getStats(it.r.id)}catch{it.st=null}render()}})()}
   else render();
-  status(LS.get('token','')?'已儲存':'尚未設定 token');
+  status(LS.get('token','')?'已儲存':'尚未設定 token');renderTab();
 });
-if(!LS.get('token',''))status('第一次使用請先按右上「設定」貼上 Discogs token');
+if(!LS.get('token',''))status('第一次使用請先到「更多 → Discogs、Spotify 與市價」貼上 Discogs token');
+
+
+/* ---------- 版面：底部分頁 ---------- */
+const VS=Object.assign({mode:'grid',size:'m',sort:'added',wsort:'pri'},LS.get('vs',{}));
+const saveVS=()=>LS.set('vs',VS);
+const CF={fmt:'',g:'',st:'',tag:''},WF={pr:''};
+let tab=LS.get('tab','C');if(!'CWSTM'.includes(tab)||tab==='S')tab='C';
+function go(t){
+  if(t!=='S'&&scanning)stopScan();
+  const same=t===tab;tab=t;if(t!=='S')LS.set('tab',t);
+  for(const v of document.querySelectorAll('.view'))v.hidden=v.id!=='v'+t;
+  for(const b of document.querySelectorAll('#tabbar [data-t]'))b.classList.toggle('on',b.dataset.t===t);
+  renderTab();if(!same)window.scrollTo(0,0);
+}
+function renderTab(){({C:renderColl,W:renderWish,T:renderStats,M:renderMore}[tab]||(()=>{}))()}
+$('#tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;
+  if(b.dataset.t==='S'){const was=tab==='S';go('S');if(!scanning&&(!was||!results.length))startScan();return}
+  if(b.dataset.t===tab)window.scrollTo({top:0,behavior:'smooth'});go(b.dataset.t)});
+
+const FMTN={Vinyl:'黑膠',CD:'CD',Cassette:'卡帶'};
+const fmtOf=i=>{const f=i.fm||String(i.f||'').split(/[,\s]/)[0];return FMTN[f]||(f?'其他':'其他')};
+const genresOf=i=>String(i.g||'').split(/\s*,\s*/).filter(Boolean);
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.codePointAt(0))%360;return h};
+const iniOf=i=>esc(String(i.t||i.a||'?').replace(/^the\s+/i,'').trim().slice(0,1).toUpperCase());
+function cover(i){const src=i.im||i.img;return `<div class="cvr" style="background:hsl(${hue(i.t+i.a)} 32% 40%)"><span class="ini">${iniOf(i)}</span>${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}${i.p?'<span class="bd">待同步</span>':''}${i.w&&i.pr?`<span class="bd pr">${esc(i.pr)}</span>`:''}</div>`}
+function priceOf(i){return i.pl!=null&&i.pc?{v:+i.pl,c:i.pc}:null}
+function priceShort(i){const p=priceOf(i);if(!p)return '';if(LS.get('twd',true)&&fx&&fx[p.c]&&fx.TWD)return 'NT$'+Math.round(p.v/fx[p.c]*fx.TWD).toLocaleString();return money(p.v,p.c)}
+const BUYSYM=[['NT$','TWD'],['US$','USD'],['HK$','HKD'],['RMB','CNY'],['¥','JPY'],['€','EUR'],['£','GBP'],['₩','KRW']];
+function buyTWD(i){const s=String(i.bp||'').trim();if(!s)return null;const m=BUYSYM.find(([k])=>s.startsWith(k)),c=m?m[1]:'TWD';const v=parseFloat(s.replace(/[^\d.]/g,''));if(!isFinite(v))return null;return toTWD(v,c)}
+function toTWD(v,c){if(c==='TWD')return v;if(!fx||!fx[c]||!fx.TWD)return null;return v/fx[c]*fx.TWD}
+const nt=v=>'NT$'+Math.round(v).toLocaleString();
+function addedKey(i,n){return n} // 匯出順序：待同步在前，其餘依電腦版「最近加入」
+function sortList(list,s){
+  const idx=new Map(list.map((x,n)=>[x,n]));
+  const by={added:(a,b)=>idx.get(a)-idx.get(b),title:(a,b)=>String(a.t).localeCompare(String(b.t)),artist:(a,b)=>String(a.a).localeCompare(String(b.a))||String(a.t).localeCompare(String(b.t)),
+    yearNew:(a,b)=>(+b.y||0)-(+a.y||0),year:(a,b)=>(+a.y||9999)-(+b.y||9999),
+    price:(a,b)=>(valOf(b)??-1)-(valOf(a)??-1),priceLow:(a,b)=>(valOf(a)??Infinity)-(valOf(b)??Infinity),
+    pri:(a,b)=>({高:0,中:1,低:2}[a.pr]??1)-({高:0,中:1,低:2}[b.pr]??1)||idx.get(a)-idx.get(b)};
+  return list.slice().sort(by[s]||by.added);
+}
+function valOf(i){const p=priceOf(i);return p?toTWD(p.v,p.c)??p.v:null}
+const SORTN={added:'最近加入',title:'專輯名 A–Z',artist:'藝人 A–Z',yearNew:'年份（新→舊）',year:'年份（舊→新）',price:'市價高到低',priceLow:'市價低到高',pri:'想入手程度'};
+const qHit=(i,qs)=>{const q=nn(qs),qd=digits(qs);return !q||nn([i.a,i.t,i.cat,i.lb,(i.tg||[]).join(' '),i.g].join(' ')).includes(q)||(qd.length>=5&&digits(i.bc).includes(qd))};
+function tileHtml(i,price){return `<div class="tile" data-ok="${esc(i.k)}">${cover(i)}<div class="tt">${esc(i.t)}</div><div class="ta">${esc(i.a)}${i.w?'':' · '+fmtOf(i)}</div>${price?`<div class="tp">${priceShort(i)||'<span class="small">沒有市價</span>'}</div>`:''}</div>`}
+function rowHtml(i){const p=priceShort(i);const tags=[i.p&&'<span class="tg p">待同步</span>',i.w?(i.pr&&`<span class="tg">想入手：${esc(i.pr)}</span>`):(i.st&&`<span class="tg">${esc(i.st)}</span>`),i.vc&&!i.w&&`<span class="tg">${esc(i.vc)}膠</span>`].filter(Boolean).join('');
+  return `<div class="li" data-ok="${esc(i.k)}">${cover(i).replace(/<span class="bd[^<]*<\/span>/g,'')}<div class="m"><div class="tt">${esc(i.t)}</div><div class="ta">${esc([i.a,fmtOf(i),i.y].filter(Boolean).join(' · '))}</div><div>${tags}</div></div>${p?`<div class="pv">${p}<small>市價</small></div>`:''}</div>`}
+function listHtml(list,price){if(VS.mode==='list')return `<div class="lst">${list.map(rowHtml).join('')}</div>`;return `<div class="grid ${VS.size==='s'?'s':VS.size==='l'?'l':''}">${list.map(i=>tileHtml(i,price)).join('')}</div>`}
+const IC={grid:'<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
+  list:'<svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg>',
+  back:'<svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',x:'<svg class="i" viewBox="0 0 24 24" style="width:19px;height:19px"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  chev:'<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M9 6l6 6-6 6"/></svg>'};
+function modeBtn(b){b.innerHTML=VS.mode==='grid'?IC.list:IC.grid;b.setAttribute('aria-label',VS.mode==='grid'?'改成列表':'改成封面')}
+let fltReady=false;
+function renderColl(){
+  const all=myItems().filter(i=>!i.w),np=pend().filter(x=>x.to==='C').length,q=$('#cQ').value;
+  modeBtn($('#cMode'));
+  const fc={};for(const i of all){const f=fmtOf(i);fc[f]=(fc[f]||0)+1}
+  const fset=CF.g||CF.st||CF.tag;
+  $('#cChips').innerHTML=all.length?[`<button type="button" data-fmt=""${!CF.fmt?' class="on"':''}>全部 ${all.length}</button>`,...['黑膠','CD','卡帶','其他'].filter(f=>fc[f]).map(f=>`<button type="button" data-fmt="${f}"${CF.fmt===f?' class="on"':''}>${f} ${fc[f]}</button>`),
+    `<button type="button" data-flt="1"${fset?' class="set"':''}><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${fset?esc([CF.g,CF.st,CF.tag].filter(Boolean).join('・')):'篩選'}</button>`].join(''):'';
+  let list=all.filter(i=>(!CF.fmt||fmtOf(i)===CF.fmt)&&(!CF.g||genresOf(i).includes(CF.g))&&(!CF.st||(CF.st==='未填'?!i.st:i.st===CF.st))&&(!CF.tag||(i.tg||[]).includes(CF.tag))&&qHit(i,q));
+  list=sortList(list,VS.sort);
+  const showRecent=!q&&!CF.fmt&&!fset&&all.length>=3&&!LS.get('recentShut',false);
+  $('#cRecent').innerHTML=all.length>=3&&!q&&!CF.fmt&&!fset?`<div class="sec">最近加入<button type="button" class="s" id="recT" style="border:none;background:none;padding:0;color:var(--mute)">${showRecent?'收起':'展開'}</button></div>${showRecent?`<div class="recent">${all.slice(0,12).map(i=>tileHtml(i,false)).join('')}</div>`:''}`:'';
+  $('#cSortB').textContent='排序：'+SORTN[VS.sort]+' ▾';$('#cSortB').hidden=!all.length;
+  $('#cCnt').textContent=all.length?(list.length===all.length?`全部 ${all.length} 張`:`顯示 ${list.length} / ${all.length} 張`):'';
+  $('#cList').innerHTML=!all.length?`<div class="empty"><b>手機上還沒有收藏</b>到電腦版唱片庫「匯出與匯入 → 傳收藏到手機」，再到這裡匯入；<br>或按下方的掃描鍵，直接掃條碼加入。<div class="links" style="justify-content:center"><button type="button" class="pri" onclick="openImport()">從電腦版匯入</button></div></div>`
+    :list.length?listHtml(list,false):'<div class="empty">沒有符合條件的唱片。</div>';
+  $('#cSync').hidden=!pend().length;
+}
+function renderWish(){
+  const all=myItems().filter(i=>i.w),q=$('#wQ').value;
+  modeBtn($('#wMode'));
+  const pc={};for(const i of all)pc[i.pr||'中']=(pc[i.pr||'中']||0)+1;
+  $('#wChips').innerHTML=all.length?[`<button type="button" data-pr=""${!WF.pr?' class="on"':''}>全部 ${all.length}</button>`,...['高','中','低'].filter(p=>pc[p]).map(p=>`<button type="button" data-pr="${p}"${WF.pr===p?' class="on"':''}>想入手：${p} ${pc[p]}</button>`)].join(''):'';
+  const list=sortList(all.filter(i=>(!WF.pr||(i.pr||'中')===WF.pr)&&qHit(i,q)),VS.wsort);
+  $('#wSortB').textContent='排序：'+SORTN[VS.wsort]+' ▾';$('#wSortB').hidden=!all.length;
+  $('#wCnt').textContent=all.length?(list.length===all.length?`共 ${all.length} 張`:`顯示 ${list.length} / ${all.length} 張`):'';
+  $('#wList').innerHTML=!all.length?'<div class="empty"><b>願望清單是空的</b>掃描條碼後按「加到願望清單」，或從電腦版匯入。</div>':list.length?listHtml(list,true):'<div class="empty">沒有符合條件的唱片。</div>';
+}
+$('#cQ').addEventListener('input',renderColl);$('#wQ').addEventListener('input',renderWish);
+$('#cChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.flt){openFilter('C');return}CF.fmt=b.dataset.fmt;renderColl()});
+$('#wChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;WF.pr=b.dataset.pr;renderWish()});
+$('#cMode').addEventListener('click',()=>{VS.mode=VS.mode==='grid'?'list':'grid';saveVS();renderColl()});
+$('#wMode').addEventListener('click',()=>{VS.mode=VS.mode==='grid'?'list':'grid';saveVS();renderWish()});
+$('#cFilt').addEventListener('click',()=>openFilter('C'));$('#wFilt').addEventListener('click',()=>openFilter('W'));
+$('#cSortB').addEventListener('click',()=>openFilter('C'));$('#wSortB').addEventListener('click',()=>openFilter('W'));
+$('#cSync').addEventListener('click',openPush);
+document.addEventListener('click',e=>{const t=e.target.closest('[data-ok]');if(t){openOwn(t.dataset.ok);return}
+  if(e.target.id==='recT'){LS.set('recentShut',!LS.get('recentShut',false));renderColl()}});
+function openFilter(m){
+  const all=myItems().filter(i=>m==='W'?i.w:!i.w);
+  const opt=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
+  const gs={},ts={};for(const i of all){for(const g of genresOf(i))gs[g]=(gs[g]||0)+1;for(const t of i.tg||[])ts[t]=(ts[t]||0)+1}
+  const sorts=m==='W'?['pri','added','title','artist','priceLow']:['added','title','artist','yearNew','year','price'];
+  const sel=(id,label,html)=>`<label class="field"><span>${label}</span><select id="${id}">${html}</select></label>`;
+  $('#fltBody').innerHTML=`<div class="nav"><b style="padding:6px 8px">${m==='W'?'排序與顯示':'篩選與顯示'}</b><button class="x" type="button" aria-label="完成" onclick="this.closest('dialog').close()">✕</button></div>
+    ${m==='C'?sel('fG','風格類型',opt('','全部風格類型',CF.g)+Object.entries(gs).sort((a,b)=>b[1]-a[1]).map(([g,n])=>opt(g,g+'（'+n+'）',CF.g)).join(''))
+      +sel('fSt','入手狀態',['','全新未拆','全新已拆','二手','未填'].map(s=>opt(s,s||'全部入手狀態',CF.st)).join(''))
+      +sel('fTag','標籤',opt('','全部標籤',CF.tag)+Object.keys(ts).sort().map(t=>opt(t,t+'（'+ts[t]+'）',CF.tag)).join('')):''}
+    ${sel('fSort','排序',sorts.map(s=>opt(s,SORTN[s],m==='W'?VS.wsort:VS.sort)).join(''))}
+    <div class="field"><span>顯示方式</span><div class="seg" id="fMode"><button type="button" data-v="grid">封面</button><button type="button" data-v="list">列表</button></div></div>
+    <div class="field" id="fSizeW"><span>封面大小</span><div class="seg" id="fSize"><button type="button" data-v="s" aria-label="小" title="小"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><rect x="4.6" y="4.6" width="4.13" height="4.13" rx="1"/><rect x="9.933333333333332" y="4.6" width="4.13" height="4.13" rx="1"/><rect x="15.266666666666666" y="4.6" width="4.13" height="4.13" rx="1"/><rect x="4.6" y="9.933333333333332" width="4.13" height="4.13" rx="1"/><rect x="9.933333333333332" y="9.933333333333332" width="4.13" height="4.13" rx="1"/><rect x="15.266666666666666" y="9.933333333333332" width="4.13" height="4.13" rx="1"/><rect x="4.6" y="15.266666666666666" width="4.13" height="4.13" rx="1"/><rect x="9.933333333333332" y="15.266666666666666" width="4.13" height="4.13" rx="1"/><rect x="15.266666666666666" y="15.266666666666666" width="4.13" height="4.13" rx="1"/></svg></button><button type="button" data-v="m" aria-label="中" title="中"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><rect x="4.6" y="4.6" width="6.80" height="6.80" rx="1"/><rect x="12.6" y="4.6" width="6.80" height="6.80" rx="1"/><rect x="4.6" y="12.6" width="6.80" height="6.80" rx="1"/><rect x="12.6" y="12.6" width="6.80" height="6.80" rx="1"/></svg></button><button type="button" data-v="l" aria-label="大" title="大"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><rect x="4.6" y="4.6" width="14.80" height="14.80" rx="1"/></svg></button></div></div>
+    <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="fTwd" style="width:20px;height:20px"${LS.get('twd',true)?' checked':''}> 市價換算成新台幣</label>
+    <div class="row" style="justify-content:flex-end">${m==='C'?'<button type="button" id="fClr">清除篩選</button>':''}<button type="button" class="pri" onclick="this.closest('dialog').close()">完成</button></div>`;
+  const segs=()=>{for(const b of $('#fMode').children)b.classList.toggle('on',b.dataset.v===VS.mode);for(const b of $('#fSize').children)b.classList.toggle('on',b.dataset.v===VS.size);$('#fSizeW').hidden=VS.mode!=='grid'};segs();
+  const upd=()=>{if(m==='C'&&$('#fG')){CF.g=$('#fG').value;CF.st=$('#fSt').value;CF.tag=$('#fTag').value}
+    if(m==='W')VS.wsort=$('#fSort').value;else VS.sort=$('#fSort').value;LS.set('twd',$('#fTwd').checked);saveVS();if($('#fTwd').checked)loadFx().then(renderTab);renderTab()};
+  $('#fltBody').onchange=upd;
+  $('#fltBody').onclick=e=>{const b=e.target.closest('.seg button');if(b){if(b.parentNode.id==='fMode')VS.mode=b.dataset.v;else VS.size=b.dataset.v;segs();upd();return}
+    if(e.target.id==='fClr'){CF.g=CF.st=CF.tag='';CF.fmt='';$('#fltDlg').close();renderColl()}};
+  $('#fltDlg').showModal();
+}
+$('#fltDlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+
+/* ---------- 專輯頁（全螢幕） ---------- */
+function heroHtml({img,title,sub,tags,i,dlg}){
+  const stacked=[...document.querySelectorAll('dialog[open]')].some(d=>d!==dlg);
+  return `<div class="hero" style="--hc:hsl(${hue(title+sub)} 30% 32%)">${i?`<span class="ini">${iniOf(i)}</span>`:''}${img?`<img src="${esc(img)}" alt="" onerror="this.remove()">`:''}
+    <button type="button" class="cb l" aria-label="返回" onclick="this.closest('dialog').close()">${IC.back}</button>${stacked?`<button type="button" class="cb r" aria-label="全部關閉" onclick="closeAll()">${IC.x}</button>`:''}
+    <div class="ht"><h2>${esc(title)}</h2><div>${esc(sub)}</div>${tags.length?`<div style="margin-top:4px">${tags.join('')}</div>`:''}</div></div>`;
+}
+function heroColor(box,src){ // 取封面下半部主色當背景（讀不到像素就用預設）
+  if(!src||!box)return;const im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.drawImage(im,0,0,16,16);const d=x.getImageData(0,6,16,10).data;let r=0,g=0,b=0,n=0;for(let k=0;k<d.length;k+=4){r+=d[k];g+=d[k+1];b+=d[k+2];n++}
+    const col=`rgb(${r/n|0},${g/n|0},${b/n|0})`;box.querySelector('.hero')?.style.setProperty('--hc',col);box.querySelector('.pb')?.style.setProperty('--hc',col)}catch{}};
+  im.src=src;
+}
+
+/* ---------- 統計 ---------- */
+const countBy=(list,f)=>{const m={};for(const i of list)for(const k of [].concat(f(i)))if(k)m[k]=(m[k]||0)+1;return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+function barsHtml(title,rows,max=8){if(!rows.length)return'';const top=rows.slice(0,max),hi=Math.max(...top.map(r=>r[1]));
+  return `<div class="card panel"><h2>${title}</h2>${top.map(([k,v])=>`<div class="bar"><span class="n">${esc(k)}</span><span class="tr"><i style="width:${v/hi*100}%"></i></span><span class="v">${v}</span></div>`).join('')}${rows.length>max?`<div class="small">還有 ${rows.length-max} 項</div>`:''}</div>`}
+let statFx=false;
+function renderStats(){
+  const coll=myItems().filter(i=>!i.w);
+  if(!statFx){statFx=true;loadFx().then(()=>{if(tab==='T')renderStats()})}
+  if(!coll.length){$('#stats').innerHTML='<div class="empty"><b>收藏還是空的</b>從電腦版匯入收藏後，這裡會出現統計。</div>';return}
+  let buy=0,nb=0,val=0,nv=0,bb=0,bv=0,both=0;const gains=[];
+  for(const i of coll){const b=buyTWD(i),p=priceOf(i),v=p?toTWD(p.v,p.c):null;
+    if(b!=null){buy+=b;nb++}if(v!=null){val+=v;nv++}if(b!=null&&v!=null){both++;bb+=b;bv+=v;gains.push({i,b,v,d:v-b,p:b?(v-b)/b:0})}}
+  gains.sort((a,b)=>b.d-a.d);const diff=bv-bb;
+  const kpi=(l,v,s)=>`<div class="card kpi"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
+  const dec=countBy(coll,i=>+i.y?Math.floor(+i.y/10)*10+'s':'').sort((a,b)=>parseInt(a[0])-parseInt(b[0]));
+  const hist=(LS.get('coll',null)||{}).hist||[];
+  $('#stats').innerHTML=`<div class="kpis">
+    ${kpi('收藏',coll.length+' 張',countBy(coll,fmtOf).map(([k,v])=>`${esc(k)} ${v}`).join('・'))}
+    ${kpi('目前市價',nv?nt(val):fx?'—':'需要匯率',nv?`${nv} 張有市價`:'在電腦版更新市價後再傳到手機')}
+    ${kpi('購入花費',nb?nt(buy):'—',nb?`${nb} 張有填購入價格`:'在「編輯狀況」填購入價格')}
+    ${kpi('漲跌',both?`<span class="${diff>=0?'up':'dn'}">${diff>=0?'+':'−'}${nt(Math.abs(diff)).replace('NT$','NT$')}</span>`:'—',both?`${both} 張可比較，${diff>=0?'+':'−'}${Math.abs(bb?diff/bb*100:0).toFixed(0)}%`:'需要購入價格和市價')}
+  </div>
+  ${hist.length>=2?`<div class="card panel"><h2>收藏總值走勢</h2><div id="trend">${trendSvg(hist)}</div><div class="small" style="display:flex;justify-content:space-between"><span>${esc(hist[0].d)}</span><span>${esc(hist[hist.length-1].d)}・${nt(hist[hist.length-1].twd)}</span></div></div>`:''}
+  ${gains.length?`<div class="card panel"><h2>漲最多的唱片</h2>${gains.slice(0,5).map(g=>`<div class="gain" data-ok="${esc(g.i.k)}">${cover(g.i)}<div class="m"><div style="font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.i.t)}</div><div class="small">${nt(g.b)} → ${nt(g.v)}</div></div><b class="${g.d>=0?'up':'dn'}">${g.d>=0?'+':'−'}${Math.abs(g.p*100).toFixed(0)}%</b></div>`).join('')}</div>`:''}
+  ${barsHtml('格式',countBy(coll,fmtOf))}
+  ${barsHtml('風格類型',countBy(coll,genresOf))}
+  ${barsHtml('年代',dec,12)}
+  ${barsHtml('發行國家',countBy(coll,i=>i.c||'未填'))}
+  <p class="small">市價和非台幣的購入價格都以目前匯率換算成新台幣${fx&&fx.TWD?`（1 USD ≈ ${fx.TWD.toFixed(2)} TWD）`:''}。市價是電腦版最後一次更新的數字。</p>`;
+}
+function trendSvg(h){const W=320,H=120,P=6,ys=h.map(x=>x.twd),lo=Math.min(...ys),hi=Math.max(...ys),r=(hi-lo)||hi*.1||1;
+  const pts=h.map((x,k)=>[P+k/(h.length-1)*(W-2*P),P+(1-(x.twd-lo)/r)*(H-2*P)]);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`}
+
+/* ---------- 更多 ---------- */
+function renderMore(){
+  const n=pend().length,d=LS.get('coll',null);
+  $('#mPushN').innerHTML=(n?`<span class="tg p" style="margin:0">${n} 張待同步</span>`:'都同步了')+IC.chev;
+  $('#mPullAt').innerHTML=(d&&d.at?esc(String(d.at).slice(0,10)):'還沒匯入')+IC.chev;
+  $('#mSetS').innerHTML=(LS.get('token','')?'已設定':'<span style="color:#e03131">尚未設定</span>')+IC.chev;
+  const th=LS.get('theme',''),ac=LS.get('accent','blue');
+  for(const b of $('#mTheme').children)b.classList.toggle('on',b.dataset.v===th);
+  for(const b of $('#mAcc').children)b.classList.toggle('on',b.dataset.v===ac);
+  $('#mTwd').checked=LS.get('twd',true);
+}
+function openPush(){renderPend();$('#penMsg').textContent='';$('#penDlg').showModal()}
+function openImport(){$('#myMsg').textContent='';renderMy();$('#myDlg').showModal()}
+$('#mPush').addEventListener('click',openPush);$('#mPull').addEventListener('click',openImport);$('#mSet').addEventListener('click',openSettings);
+$('#mTheme').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LS.set('theme',b.dataset.v);applyLook(b.dataset.v,LS.get('accent','blue'));renderMore()});
+$('#mAcc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LS.set('accent',b.dataset.v);applyLook(LS.get('theme',''),b.dataset.v);renderMore()});
+$('#mTwd').addEventListener('change',()=>{LS.set('twd',$('#mTwd').checked);if($('#mTwd').checked)loadFx();render()});
+for(const id of ['#myDlg','#penDlg'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+if(LS.get('twd',true))loadFx().then(()=>{if(tab==='C'||tab==='W')renderTab()});
+go(tab);
 
 /* ---------- Spotify（PKCE，只存在這支手機） ---------- */
 const SP_REDIR=location.origin+location.pathname;
