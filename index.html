@@ -264,8 +264,9 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
   <div class="vh"><h1>更多</h1></div>
   <div class="mh">和電腦版同步</div>
   <div class="menu">
-    <button type="button" id="mPush"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/></svg>傳到電腦<span class="r" id="mPushN"></span></button>
-    <button type="button" id="mPull"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 14v5h14v-5"/></svg>從電腦版匯入收藏<span class="r" id="mPullAt"></span></button>
+    <button type="button" id="mCloud"><svg class="i" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/></svg> Google 雲端同步<span class="r" id="mCloudS"></span></button>
+    <button type="button" id="mPush"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/></svg>手動傳到電腦<span class="r" id="mPushN"></span></button>
+    <button type="button" id="mPull"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 14v5h14v-5"/></svg>手動從電腦版匯入<span class="r" id="mPullAt"></span></button>
   </div>
   <div class="mh">設定</div>
   <div class="menu">
@@ -307,6 +308,7 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
       <li>進入 app 的 Settings，複製 Client ID 貼到上面，再按「連接 Spotify」。</li>
     </ol>只需要 Client ID，不要貼 Client secret。登入資訊只存在這支手機。</details>
   </div>
+  <label class="field"><span>Google Client ID（雲端同步用）</span><input id="gcidIn" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com"></label><div class="links" style="margin-top:-4px"><button type="button" id="gsOffB">中斷 Google 連接</button></div>
   <label class="field"><span>市價幣別</span><select id="curIn"><option value="USD">美元 USD</option><option value="JPY">日圓 JPY</option><option value="EUR">歐元 EUR</option><option value="GBP">英鎊 GBP</option></select></label>
   <label class="field" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="twdIn" style="width:auto"> 同時顯示約合新台幣</label>
   <div class="row" style="justify-content:flex-end"><button value="cancel" type="submit">取消</button><button class="pri" value="ok" type="submit">儲存</button></div>
@@ -650,7 +652,7 @@ $('#relDlg').addEventListener('click',e=>{
   const b=e.target.closest('.addb button');if(!b||!curRel)return;
   const to=b.dataset.to,list=pend();
   const i=list.findIndex(x=>x.id===curRel.id&&x.to===to);
-  if(i>=0)list.splice(i,1);else list.push({...curRel,to,at:new Date().toISOString().slice(0,10)});
+  if(i>=0)list.splice(i,1);else list.push({...curRel,to,at:new Date().toISOString().slice(0,10),uid:Date.now().toString(36)+Math.random().toString(36).slice(2,7)});
   savePend(list);refreshAll();
   if(i<0){if(navigator.vibrate)navigator.vibrate(30);openEd(list.length-1)}
 });
@@ -658,7 +660,7 @@ $('#relDlg').addEventListener('click',e=>{
 /* ---------- 待加入 ---------- */
 let curRel=null;
 const pend=()=>LS.get('pending',[]);
-function savePend(l){LS.set('pending',l);$('#penN').textContent=l.length||'';const d=$('#tabDot');if(d){d.textContent=l.length;d.hidden=!l.length}if($('#cSync'))$('#cSync').hidden=!l.length}
+function savePend(l){LS.set('pending',l);$('#penN').textContent=l.length||'';const d=$('#tabDot');if(d){d.textContent=l.length;d.hidden=!l.length}if($('#cSync'))$('#cSync').hidden=!l.length;if(window.gsReady)cloudSoon()}
 function markAdd(){
   const l=pend();
   for(const b of document.querySelectorAll('.addb button')){
@@ -804,12 +806,14 @@ function applyLook(th,ac){const r=document.documentElement;if(th)r.dataset.theme
 applyLook(LS.get('theme',''),LS.get('accent','blue'));
 function openSettings(){
   spShow();
+  $('#gcidIn').value=GSync.cid();$('#gsOffB').hidden=!GSync.ready();
   $('#tokIn').value=LS.get('token','');$('#curIn').value=LS.get('cur','USD');$('#twdIn').checked=LS.get('twd',true);
   if(!$('#setDlg').open)$('#setDlg').showModal();
 }
 $('#setDlg').addEventListener('close',()=>{
   if($('#setDlg').returnValue!=='ok')return;
   const oldCur=LS.get('cur','USD');
+  if($('#gcidIn').value.trim()!==GSync.cid()){LS.set('gcid',$('#gcidIn').value.trim());GSync.signOut()}
   LS.set('token',$('#tokIn').value.trim());LS.set('cur',$('#curIn').value);LS.set('twd',$('#twdIn').checked);
   if(oldCur!==$('#curIn').value&&results.length){results.forEach(it=>it.st=undefined);render();(async()=>{await loadFx();for(const it of results.slice(0,15)){try{it.st=await getStats(it.r.id)}catch{it.st=null}render()}})()}
   else render();
@@ -1007,6 +1011,8 @@ function renderMore(){
   const n=pend().length,d=LS.get('coll',null);
   $('#mPushN').innerHTML=(n?`<span class="tg p" style="margin:0">${n} 張待同步</span>`:'都同步了')+IC.chev;
   $('#mPullAt').innerHTML=(d&&d.at?esc(String(d.at).slice(0,10)):'還沒匯入')+IC.chev;
+  const last=GSync.last();
+  $('#mCloudS').innerHTML=(gsErr?`<span style="color:#e03131">${esc(gsErr)}</span>`:!GSync.cid()?'尚未設定':!GSync.ready()?'按這裡連接':!GSync.hasToken()?'按這裡登入'+(last?'・上次 '+esc(last.slice(5,16)):''):last?'已同步 '+esc(last.slice(5,16)):'按這裡同步')+IC.chev;
   $('#mSetS').innerHTML=(LS.get('token','')?'已設定':'<span style="color:#e03131">尚未設定</span>')+IC.chev;
   const th=LS.get('theme',''),ac=LS.get('accent','blue');
   for(const b of $('#mTheme').children)b.classList.toggle('on',b.dataset.v===th);
@@ -1035,6 +1041,81 @@ $('#lensShare').addEventListener('click',async()=>{
 });
 $('#lensPaste').addEventListener('click',async()=>{try{const t=(await navigator.clipboard.readText()).trim();if(t){$('#lensQ').value=t.slice(0,120);}else $('#lensQ').focus()}catch{$('#lensQ').focus();$('#lensMsg').textContent='讀不到剪貼簿，請長按輸入框手動貼上。'}});
 $('#lensForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#lensQ').value.trim();if(!q)return;lookup(q,lensFmt);$('#status').scrollIntoView({block:'start',behavior:'smooth'})});
+/* ---------- Google 雲端同步（雲端硬碟裡只有這個工具看得到的 App 資料夾） ---------- */
+const GCID_DEFAULT='397274083466-2na6dqje3g61nc5fmo2gpb5mhm22f39p.apps.googleusercontent.com';
+const GSync=(()=>{
+  const FILE='record-sync.json',SCOPE='https://www.googleapis.com/auth/drive.appdata';
+  let S=null,fileId=null,busy=false;
+  const cid=()=>S.get('gcid','')||GCID_DEFAULT;
+  function loadGis(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+    return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('無法載入 Google 登入元件，請檢查網路'));document.head.append(s)})}
+  function token(){const t=S.get('gtok',null);return t&&Date.now()<t.exp?t.at:null}
+  async function login(){
+    if(!cid())throw new Error('請先在設定貼上 Google Client ID');
+    await loadGis();
+    return new Promise((ok,no)=>{
+      const c=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:SCOPE,prompt:S.get('gok',false)?'':'consent',
+        callback:r=>{if(r.error)return no(new Error('Google 登入失敗（'+r.error+'）'));S.set('gtok',{at:r.access_token,exp:Date.now()+((+r.expires_in||3600)-120)*1000});S.set('gok',true);ok(r.access_token)},
+        error_callback:e=>no(new Error(e&&e.type==='popup_closed'?'登入視窗被關掉了，請再按一次同步':'Google 登入視窗被瀏覽器擋住，請允許彈出視窗後再按一次'))});
+      c.requestAccessToken();
+    });
+  }
+  async function api(url,opt={}){
+    const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+token()}});
+    if(r.status===401||r.status===403&&/insufficient/i.test(await r.clone().text())){S.set('gtok',null);throw new Error('AUTH')}
+    if(!r.ok)throw new Error('Google 雲端回應錯誤（'+r.status+'）');return r;
+  }
+  async function findFile(){if(fileId)return fileId;
+    const j=await(await api('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent(`name='${FILE}'`))).json();
+    return fileId=(j.files&&j.files[0]&&j.files[0].id)||null}
+  async function read(){const id=await findFile();if(!id)return{};try{return await(await api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json()}catch(e){if(e.message==='AUTH')throw e;return{}}}
+  async function write(o){const body=JSON.stringify(o),id=await findFile();
+    if(id){await api(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});return}
+    const b='rs'+Date.now(),meta=JSON.stringify({name:FILE,parents:['appDataFolder']});
+    const r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
+      body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});
+    fileId=(await r.json()).id}
+  // interactive=true 才會跳 Google 登入視窗（要在使用者按鍵時呼叫）
+  async function run(interactive,merge){
+    if(busy)return{busy:true};busy=true;
+    try{
+      for(let n=0;n<2;n++){
+        if(!token()){if(!interactive)return{skipped:true};await login()}
+        try{const remote=await read(),out=await merge(remote);if(out)await write(out);const t=new Date().toLocaleString('sv-SE');S.set('glast',t);return{ok:true,at:t}}
+        catch(e){if(e.message!=='AUTH')throw e;fileId=null}
+      }
+      throw new Error('Google 授權失效，請再按一次同步');
+    }finally{busy=false}
+  }
+  return{init(get,set){S={get,set}},run,ready:()=>!!cid()&&S.get('gok',false),hasToken:()=>!!token(),cid,
+    signOut(){const t=token();S.set('gtok',null);S.set('gok',false);fileId=null;try{if(t&&window.google)google.accounts.oauth2.revoke(t,()=>{})}catch{}},
+    last:()=>S.get('glast','')};
+})();
+const pkeyOf=x=>x.uid||[x.id,x.to,x.at].join('|');
+GSync.init((k,d)=>LS.get(k,d),(k,v)=>LS.set(k,v));
+let gsQuiet=false;
+function phoneMerge(remote){
+  const d=remote.desk,cur=LS.get('coll',null);
+  if(d&&Array.isArray(d.items)&&(!cur||cur.at!==d.at))LS.set('coll',{at:d.at||'',items:d.items,hist:Array.isArray(d.hist)?d.hist.slice(-120):[]});
+  const done=new Set(remote.done||[]),l=pend(),keep=l.filter(x=>!done.has(pkeyOf(x)));
+  if(keep.length!==l.length){gsQuiet=true;savePend(keep);gsQuiet=false}
+  return{...remote,v:1,phone:{at:new Date().toLocaleString('sv-SE'),pending:keep.map(({uid,id,to,bc,mx,title,at,ed,vinyl})=>({uid,id,to,bc,mx,title,at,ed,vinyl}))}};
+}
+let gsErr='';
+async function cloudSync(interactive){
+  if(!GSync.cid()){if(interactive)openSettings();return}
+  gsErr='';if(interactive){$('#mCloudS').textContent='同步中…'}
+  try{const r=await GSync.run(interactive,phoneMerge);if(r.ok)refreshAll()}catch(e){gsErr=e.message}
+  if(tab==='M')renderMore();
+}
+let gsTimer=0;
+function cloudSoon(){if(gsQuiet||!GSync.hasToken())return;clearTimeout(gsTimer);gsTimer=setTimeout(()=>cloudSync(false),2500)}
+$('#mCloud').addEventListener('click',()=>cloudSync(true));
+if(GSync.hasToken())cloudSync(false);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&GSync.hasToken())cloudSync(false)});
+$('#gsOffB').addEventListener('click',()=>{GSync.signOut();$('#gsOffB').hidden=true;renderMore()});
+window.gsReady=true;
+
 go(tab);
 
 /* ---------- Spotify（PKCE，只存在這支手機） ---------- */

@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>唱片庫</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 安靜、像唱片行的店員手寫卡，專注於查資料與記錄
+   IDEA: 唱片中央的圓標（label）與內袋上的型號、盤面刻字
+   PICTURE: 工具本身；結果卡左側是一張帶封面的唱片
+   COLOUR: 黑膠黑 / 紙白，標籤紅橘作為唯一強調色
+   LAYOUT: 三欄：左側深色功能選單、中間目前頁面、右側點封面後滑出的詳細資訊 */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1ea,#111110);--card:light-dark(#fffdf8,#1c1b19);--ink:light-dark(#1a1917,#eeeae2);
+--mute:light-dark(#6b665d,#a39d92);--line:light-dark(#ddd6c8,#34322e);--acc:light-dark(#d2401f,#ff6a45);
+--accbg:light-dark(#fbe4dc,#3a1d15);--ok:light-dark(#1f7a4a,#5fd39a);--okbg:light-dark(#dcf2e5,#123222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--accn:#ff6a45;--onacc:light-dark(#fff,#141312)}
+:root[data-accent=blue]{--acc:light-dark(#2563c9,#6ea8ff);--accbg:light-dark(#e1ebfb,#172a45);--accn:#6ea8ff}
+:root[data-accent=green]{--acc:light-dark(#2f7d52,#5fcf8f);--accbg:light-dark(#ddefe4,#13311f);--accn:#5fcf8f}
+:root[data-accent=brown]{--acc:light-dark(#8b5a34,#cf9c6e);--accbg:light-dark(#f0e5d9,#36271b);--accn:#cf9c6e}
+.accs{display:flex;align-items:center;gap:8px;padding:4px 12px 10px;font-size:13px;color:#9d968a}
+.accs button{all:unset;cursor:pointer;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px #141312;outline:2px solid transparent}
+.accs button[aria-pressed=true]{outline-color:#f4f1ea}
+.accs button:focus-visible{outline-color:var(--accn)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1{margin:0;font-size:26px;line-height:1.05;font-weight:900;display:flex;align-items:center;gap:10px;color:#f4f1ea}
+h1 svg{width:34px;height:34px}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+.app.has-pane{grid-template-columns:220px minmax(0,1fr) var(--pw,480px)}
+nav{background:#141312;color:#f4f1ea;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+nav h1{padding:0 8px 18px}
+nav .nb{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#cfc8bb;font-weight:500}
+nav .nb svg{width:20px;height:20px;flex:none}
+nav .nb:hover{background:#25231f}
+nav .nb[aria-current=page]{background:#2e2b27;color:#fff;box-shadow:inset 3px 0 0 var(--accn)}
+nav .nb:focus-visible{outline:3px solid var(--accn)}
+nav .nb .n{margin-left:auto;font-size:13px;color:#9d968a}
+nav .foot{margin-top:auto;font-size:13px;color:#8f887c;padding:0 12px}
+main{padding:28px clamp(16px,3vw,40px) 64px;min-width:0}
+main h2.pg{margin:0 0 16px;font-size:32px;line-height:1.05}
+.search{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;margin-bottom:20px}
+.sz{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);flex:0 1 240px;white-space:nowrap}
+.sz input{min-width:100px}
+input[type=range]{padding:0;border:0;background:none;min-height:44px;accent-color:var(--acc);width:100%}
+nav .theme{margin-top:auto;padding:0 4px}
+nav .theme .nb{width:100%;box-sizing:border-box}
+nav .theme + .foot{margin-top:8px}
+.recent{margin:0 0 22px}
+.recent .rh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.recent h3{margin:0;font-size:18px}
+.recent .rtg{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:36px;border-radius:8px;padding-right:6px}
+.recent .rtg:focus-visible{outline:3px solid var(--acc)}
+.recent .rtg svg{transition:transform .15s}
+.recent.shut .rtg svg{transform:rotate(-90deg)}
+.recent.shut .strip,.recent.shut .rb{display:none}
+.recent.shut{margin-bottom:12px}
+.seg button svg{width:18px;height:18px;display:block}
+.recent .rb{display:flex;gap:6px}.recent .rb button{min-height:36px;min-width:44px;padding:4px 10px}
+.strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;scrollbar-width:thin}
+.strip .tile{flex:0 0 140px;scroll-snap-align:start}
+.strip .tile b{font-size:14px}
+#pane.tinted{background:linear-gradient(color-mix(in srgb,var(--pc) 30%,var(--card)) 0,color-mix(in srgb,var(--pc) 12%,var(--card)) 55%,var(--card) 100%)}
+#pane{transition:background .4s}
+#pane{background:var(--card);border-left:1px solid var(--line);position:sticky;top:0;height:100vh;overflow-y:auto}
+#pane[hidden]{display:none}
+.grip{position:absolute;left:0;top:0;bottom:0;width:10px;margin-left:-5px;cursor:col-resize;z-index:2;touch-action:none}
+.grip::after{content:"";position:absolute;left:4px;top:50%;height:48px;margin-top:-24px;width:3px;border-radius:3px;background:var(--line);transition:background .2s}
+.grip:hover::after,.grip.on::after,.grip:focus-visible::after{background:var(--acc)}
+.grip:focus-visible{outline:none}
+body.dragging{cursor:col-resize;user-select:none}
+.req{display:none;color:var(--acc);font-weight:700}#editDlg.adding .req{display:inline}
+select.bad{border-color:#e03131;box-shadow:0 0 0 2px #e0313133}
+.pclose{position:sticky;top:0;height:0;display:flex;justify-content:flex-end;z-index:3}
+.pclose button{min-height:38px;width:38px;padding:0;border-radius:50%;font-size:16px;margin:12px 12px 0 0;background:#141312b3;color:#fff;border-color:#ffffff40;backdrop-filter:blur(6px)}
+.hero{position:relative;margin:0 -22px 4px;aspect-ratio:1;max-height:78vh;overflow:hidden;background:#1b1a19}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero .ph{position:absolute;inset:12%;border-radius:50%;background:repeating-radial-gradient(#1b1a19 0 2px,#2a2826 2px 3px)}
+.hero .ph::after{content:"";position:absolute;inset:34%;border-radius:50%;background:var(--acc)}
+.hcap{position:absolute;left:0;right:0;bottom:0;padding:72px 22px 18px;color:#fff;background:linear-gradient(transparent,#000000b3 70%);text-shadow:0 1px 3px #0006}
+.hero[data-tone=light] .hcap{color:#141312;background:linear-gradient(transparent,#ffffffc7 70%);text-shadow:0 1px 2px #fff8}
+.hero .hcap h2{margin:0;font-size:clamp(24px,4.5cqi,34px);line-height:1.12;text-wrap:balance}
+.hero .hcap .by{font-size:17px;margin:4px 0 0;opacity:.9;color:inherit}
+.hcap .chips{margin-top:10px}
+.hcap .chip{background:#ffffff2e;border-color:#ffffff59;color:inherit;text-shadow:none}
+.hero[data-tone=light] .hcap .chip{background:#0000000f;border-color:#00000033}
+.hero[data-tone] .hcap .chip.acc{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+#pane{container-type:inline-size}
+.pb{padding:0 22px 28px}
+.pb h2{margin:0;font-size:26px;line-height:1.15}
+.pb .by{font-size:17px;color:var(--mute);margin:4px 0 12px}
+.pb h3{font-size:15px;margin:22px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.pb dl{grid-template-columns:6.5em minmax(0,1fr)}
+@media(max-width:1180px){.app.has-pane{grid-template-columns:220px minmax(0,1fr)}
+#pane{position:fixed;right:0;top:0;width:min(var(--pw,480px),100vw);z-index:8;box-shadow:-12px 0 40px #0005}}
+@media(max-width:760px){.app,.app.has-pane{grid-template-columns:1fr}
+nav{position:sticky;height:auto;flex-direction:row;align-items:center;padding:10px 12px;gap:4px;overflow-x:auto;z-index:5}
+nav h1{padding:0 8px 0 0;font-size:0}nav h1 svg{width:30px;height:30px}nav .foot{display:none}
+nav .nb{padding:0 10px;white-space:nowrap}nav .nb svg{display:none}
+main h2.pg{font-size:26px}}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:88px;font-family:ui-monospace,Consolas,monospace}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;font-weight:500;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+button.ghost{background:transparent;color:inherit;border-color:#45413b}
+button:disabled{opacity:.5;cursor:default}
+.note{color:var(--mute);font-size:14px}
+.msg{padding:12px 16px;border-radius:10px;background:var(--accbg);margin-bottom:16px}
+.msg.ok{background:var(--okbg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.rel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:start}
+.rel.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.disc{position:relative;width:84px;height:84px}
+.disc .v{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(#1b1a19 0 2px,#2a2826 2px 3px);box-shadow:0 2px 6px #0004}
+.disc .v::after{content:"";position:absolute;inset:34%;border-radius:50%;background:var(--acc)}
+.disc img{position:absolute;inset:0;width:84px;height:84px;object-fit:cover;border-radius:6px;box-shadow:0 2px 6px #0004}
+.rel h3{margin:0 0 4px;font-size:17px;line-height:1.3}
+.meta{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.chip.hit{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.chip.pick{cursor:pointer;min-height:32px}
+.side{margin:6px 0 2px;font-weight:700;font-size:14px}
+.trk{font-size:14px;display:flex;align-items:center;gap:6px;padding:2px 0}
+.trk .pls{margin-left:auto;display:flex;gap:4px;flex:none}
+.plall{display:flex;align-items:center;gap:6px;margin:0 0 6px}
+a.pl{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--accbg);color:var(--acc);text-decoration:none;font-size:12px;font-weight:700}
+a.pl.yt{background:none;border:1px solid var(--line);color:var(--mute);font-size:10px}
+a.pl.sp-ok{background:#1db95433;color:#1a9e48}
+a.pl.sp-no{background:var(--line);color:var(--mute);font-size:10px}
+details summary{cursor:pointer;color:var(--acc);font-size:14px;margin-top:4px}
+.price{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--acc)}
+.pl b{color:var(--acc)}
+.chip.acc{background:var(--accbg);border-color:var(--acc);color:var(--acc)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acts button{min-height:38px;padding:6px 12px;font-size:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:20px}
+.panel h2{margin:0 0 6px;font-size:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+dl{display:grid;grid-template-columns:7em minmax(0,1fr);gap:6px 12px;margin:0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:14px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td img{width:48px;height:48px;object-fit:cover;border-radius:4px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tools input,.tools select{width:auto;flex:1 1 180px}
+.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,var(--tile,170px)),1fr));gap:22px 18px}
+.tile{all:unset;cursor:pointer;display:block;min-width:0;border-radius:10px}
+.tile:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+.art{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#1b1a19;box-shadow:0 6px 16px #0003;transition:transform .2s,box-shadow .2s}
+.tile:hover .art{transform:translateY(-3px);box-shadow:0 10px 24px #0004}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art .ph{position:absolute;inset:8%;border-radius:50%;background:repeating-radial-gradient(#1b1a19 0 2px,#2a2826 2px 3px)}
+.art .ph::after{content:"";position:absolute;inset:34%;border-radius:50%;background:var(--acc)}
+.fxBtn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fxn{display:block;margin-top:4px;font-size:13px}
+.fxn a{color:inherit}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi>span{display:block;font-size:14px;color:var(--mute)}
+.kpi b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:4px}
+.kpi small{font-size:13px;color:var(--mute)}
+.kpi .up{color:var(--ok)}.kpi .dn{color:var(--acc)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.brow{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.brow .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .tr{height:14px;border-radius:0 4px 4px 0;background:transparent}
+.brow .tr i{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0;background:var(--acc)}
+.brow .nv{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.fig{position:relative;height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);display:none}
+.gt td.n,.gt th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile .pl{display:block;margin-top:4px;font-size:14px;color:var(--acc);font-variant-numeric:tabular-nums}
+.tile .pl b{display:inline;margin:0;font-size:16px}
+.tile .pl.none{color:var(--mute)}
+.art .tagb{position:absolute;top:8px;right:8px;left:30%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.art .tagb i{font-style:normal;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--acc);color:var(--onacc);box-shadow:0 1px 4px #0004;white-space:nowrap}
+.art .badge{position:absolute;left:8px;bottom:8px;font-size:12px;padding:2px 8px;border-radius:99px;background:#141312d9;color:#f4f1ea}
+.tile b{display:block;margin-top:10px;font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile span.a{display:block;font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(prefers-reduced-motion:reduce){.art{transition:none}}
+dialog{border:0;border-radius:16px;padding:24px;max-width:min(560px,92vw);background:var(--card);color:var(--ink)}
+
+.chip.pri-高{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.hero .hcap .chip.pri-高{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.trk a{color:var(--acc)}
+.shops{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.shop{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:99px;color:var(--ink);text-decoration:none;font-size:14px;background:var(--bg)}
+.shop:hover{border-color:var(--acc);color:var(--acc)}
+.shop::after{content:"↗";margin-left:6px;font-size:12px;opacity:.6}
+dialog.wide{max-width:min(860px,94vw);width:100%}
+.adg{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+.adf{display:grid;gap:10px}
+.adc .art{box-shadow:0 6px 16px #0003}
+.chip.src{background:light-dark(#e8f0fb,#1b2a3d);border-color:light-dark(#7aa2d6,#3d5f8a);color:light-dark(#2a5a99,#9cc3f5)}
+@media(max-width:600px){.adg{grid-template-columns:1fr}.adc{max-width:200px}}
+dialog::backdrop{background:#0008}
+.empty{text-align:center;padding:48px 16px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#141312;color:#f4f1ea;padding:12px 18px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
+.toast button{min-height:34px;background:transparent;color:var(--accn);border-color:#555}
+@media(max-width:700px){.search{grid-template-columns:1fr 1fr}.search input{grid-column:1/-1}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app" id="app">
+<nav aria-label="功能">
+  <h1><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#2a2826"/><circle cx="20" cy="20" r="14" fill="none" stroke="#3a3734"/><circle cx="20" cy="20" r="10" fill="none" stroke="#3a3734"/><circle cx="20" cy="20" r="7" fill="var(--accn)"/><circle cx="20" cy="20" r="1.5" fill="#141312"/></svg>唱片庫</h1>
+  <button class="nb" data-v="S" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>搜尋</button>
+  <button class="nb" data-v="C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>我的收藏<span class="n" id="cnt"></span></button>
+  <button class="nb" data-v="W"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>願望清單<span class="n" id="wcnt"></span></button>
+  <button class="nb" data-v="T"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>統計</button>
+  <button class="nb" data-v="D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>匯出與匯入</button>
+  <button class="nb" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>手動新增</button>
+  <button class="nb" id="setBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>Discogs 設定</button>
+  <div class="theme"><button class="nb" id="gsBtn" title="和手機透過 Google 雲端同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/></svg><span id="gsTxt">雲端同步</span></button><button class="nb" id="themeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="themeTxt">外觀：跟隨系統</span></button></div>
+  <div class="accs" role="group" aria-label="主色">主色<button data-acc="orange" title="橘色" style="background:#ff6a45"></button><button data-acc="blue" title="藍色" style="background:#6ea8ff"></button><button data-acc="green" title="綠色" style="background:#5fcf8f"></button><button data-acc="brown" title="咖啡色" style="background:#cf9c6e"></button></div>
+  <p class="foot">收藏存在這個瀏覽器裡，記得定期匯出備份。</p>
+</nav>
+
+<main>
+  <section id="viewS">
+    <h2 class="pg">搜尋</h2>
+    <form class="search" id="searchForm">
+      <input id="q" inputmode="numeric" autocomplete="off" placeholder="掃描或輸入條碼，也可輸入型號（如 SRJL-1234）" aria-label="條碼或型號">
+      <select id="fmt" aria-label="格式"><option value="">全部格式</option><option value="Vinyl">黑膠</option><option value="CD">CD</option><option value="Cassette">卡帶</option></select>
+      <button class="pri" id="goBtn">搜尋</button>
+    </form>
+    <div id="sMsg"></div>
+    <div class="panel" id="mxPanel" hidden>
+      <h2>用盤面 Matrix / Runout 縮小版本</h2>
+      <p class="note">把黑膠內圈刻的字一行一面抄下來（例如 A 面一行、B 面一行）。大小寫、空格、破折號不影響比對。</p>
+      <textarea id="mx" placeholder="例：XEX 504-1&#10;XEX 505-1"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="pri" id="mxBtn">比對目前結果</button>
+        <button id="mxAll" hidden>擴大到同專輯所有版本再比對</button>
+        <span class="note" id="mxNote"></span>
+      </div>
+      <div class="bar" id="mxBar" hidden><i></i></div>
+    </div>
+    <div class="grid" id="results"></div>
+    <div class="empty" id="sEmpty">
+      <p>輸入條碼後按 Enter。USB 條碼槍可以直接掃進上方欄位。</p>
+      <p class="note">第一次使用請先按左側「Discogs 設定」貼上個人 token。</p>
+    </div>
+  </section>
+
+  <section id="viewC" hidden>
+    <h2 class="pg">我的收藏</h2>
+    <div class="recent" id="recent" hidden><div class="rh"><button type="button" class="rtg" id="rTog" aria-expanded="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><h3>最近加入</h3></button><div class="rb"><button type="button" id="rPrev" aria-label="往前">‹</button><button type="button" id="rNext" aria-label="往後">›</button></div></div><div class="strip" id="strip"></div></div>
+    <div class="tools">
+      <input id="cq" placeholder="在收藏中搜尋（藝人、專輯、型號、條碼、Matrix）" aria-label="搜尋收藏">
+      <select id="cf" aria-label="格式篩選"><option value="">全部格式</option><option value="Vinyl">黑膠</option><option value="CD">CD</option><option value="其他">其他</option></select>
+      <select id="cg" aria-label="風格類型篩選"><option value="">全部風格類型</option></select>
+      <select id="cst" aria-label="入手狀態篩選"><option value="">全部入手狀態</option><option>全新未拆</option><option>全新已拆</option><option>二手</option><option value="-">未填狀態</option></select>
+      <select id="ct" aria-label="標籤篩選"><option value="">全部標籤</option></select>
+      <button type="button" class="fxBtn" aria-pressed="false">換算成新台幣</button>
+      <span class="seg tsz" role="group" aria-label="封面大小"><button type="button" data-ts="130" title="小" aria-label="小"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.0" y="8.0" width="8" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ts="170" title="中" aria-label="中"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ts="230" title="大" aria-label="大"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.0" y="3.0" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></span>
+      <span class="seg" role="group" aria-label="顯示方式"><button type="button" id="vGrid" aria-pressed="true" aria-label="封面" title="封面"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></button><button type="button" id="vList" aria-pressed="false" aria-label="列表" title="列表"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button></span>
+      <select id="cs" aria-label="排序"><option value="added">最近加入</option><option value="title">專輯名 A–Z</option><option value="artist">藝人 A–Z</option><option value="yearNew">年份（最新到最舊）</option><option value="year">年份（最舊到最新）</option><option value="price">市價高到低</option></select>
+    </div>
+    <div class="msg ok" id="valSum" hidden></div>
+    <div id="coll"></div>
+  </section>
+
+  <section id="viewW" hidden>
+    <h2 class="pg">願望清單</h2>
+    <div class="tools">
+      <input id="wq" placeholder="在願望清單中搜尋" aria-label="搜尋願望清單">
+      <select id="wf" aria-label="格式篩選"><option value="">全部格式</option><option value="Vinyl">黑膠</option><option value="CD">CD</option><option value="其他">其他</option></select>
+      <select id="ws" aria-label="排序"><option value="pri">優先順序</option><option value="added">最近加入</option><option value="title">專輯名 A–Z</option><option value="artist">藝人 A–Z</option><option value="price">市價低到高</option></select>
+      <button type="button" class="fxBtn" aria-pressed="false">換算成新台幣</button>
+      <span class="seg tsz" role="group" aria-label="封面大小"><button type="button" data-ts="130" title="小" aria-label="小"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.0" y="8.0" width="8" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ts="170" title="中" aria-label="中"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" data-ts="230" title="大" aria-label="大"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.0" y="3.0" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></span>
+    </div>
+    <p class="note">在搜尋結果按「加入願望清單」，或用「手動新增」選擇加入願望清單。買到之後在右側欄按「已入手，移到收藏」。</p>
+    <div id="wish"></div>
+  </section>
+
+  <section id="viewT" hidden>
+    <h2 class="pg">統計</h2>
+    <div id="stats"></div>
+  </section>
+
+  <section id="viewD" hidden>
+    <h2 class="pg">匯出與匯入</h2>
+    <div class="panel"><h2>Google 雲端同步</h2><p class="note">連接後，電腦版和手機版會透過你 Google 雲端硬碟裡一個只有這個工具看得到的資料夾同步：打開時自動同步，手機加入的唱片會自動進來（狀況沒填齊的會打開「編輯狀況」讓你補），電腦版的收藏與市價也會自動傳到手機。Google 登入約一小時有效，過期後按左下「雲端同步」再登入一次。</p>
+      <label class="note" style="display:block">Google Client ID<input id="gsCid" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com" style="width:100%;margin-top:4px"></label>
+      <div class="row"><button class="pri" id="gsGo">立即同步</button><button type="button" id="gsOff">中斷 Google 連接</button></div>
+      <p class="note" id="gsMsg"></p></div>
+    <div class="panel"><h2>備份整個收藏</h2><p class="note">JSON 檔包含所有欄位，可以在別的電腦或瀏覽器用「匯入備份」還原。建議每次大量登錄後備份一次。</p>
+      <div class="row"><button class="pri" id="expJson">匯出備份（JSON）</button><button type="button" id="impBtn">匯入備份</button><input type="file" id="impFile" accept=".json,application/json" hidden></div></div>
+    <div class="panel"><h2>匯出成試算表</h2><p class="note">Excel 檔（.xlsx）分成「我的收藏」和「願望清單」兩個工作表，第一列固定、可直接篩選，含曲目、品相、標籤、購入資訊與市價。CSV 只含我的收藏，適合匯入其他程式。</p>
+      <div class="row"><button class="pri" id="expXlsx">匯出 Excel（.xlsx）</button><button id="expCsv">匯出 CSV</button></div></div>
+    <div class="panel"><h2>傳收藏到手機</h2><p class="note">把我的收藏和願望清單存成手機掃碼頁能讀的檔案，在外面掃碼時就能看是不是已經有了、和自己的版本比較。只含文字資料和 Discogs 封面網址，自己上傳的封面不會帶過去。收藏有變動時再傳一次即可。</p>
+      <div class="row"><button class="pri" id="phExp">下載手機用檔案</button><button type="button" id="phCopy">複製文字</button></div>
+      <p class="note" id="phMsg"></p></div>
+    <div class="panel"><h2>匯入手機掃碼清單</h2><p class="note">把手機掃碼頁「待加入」分享、複製或下載的內容貼在下面，或選取那個檔案。要進收藏的會逐張打開「編輯狀況」讓你填，重複的會先提醒；要進願望清單的直接加入。</p>
+      <textarea id="scanTxt" rows="3" placeholder='貼上 {"app":"record-scanner",…}' style="width:100%;font:13px ui-monospace,Menlo,Consolas,monospace"></textarea>
+      <div class="row"><button class="pri" id="scanGo">開始匯入</button><button type="button" id="scanPick">選取檔案</button><input type="file" id="scanFile" accept=".json,.txt,application/json,text/plain" hidden></div>
+      <p class="note" id="scanMsg"></p></div>
+    <p class="note" id="dStat"></p>
+  </section>
+</main>
+
+<aside id="pane" hidden aria-label="專輯詳細資訊"><div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-label="拖曳調整側欄寬度" tabindex="0" title="拖曳調整寬度，雙擊恢復預設"></div><div class="pclose"><button id="paneX" aria-label="關閉" title="關閉">✕</button></div><div class="pb" id="paneBody"></div></aside>
+</div>
+
+<dialog id="addDlg" class="wide">
+  <form method="dialog" id="addForm">
+    <h2 style="margin-top:0" id="adTitle">手動新增唱片</h2>
+    <p class="note" id="adSrc"></p>
+    <div class="adg">
+      <div class="adc">
+        <div class="art" id="adArt"><div class="ph"></div></div>
+        <div class="row" style="margin-top:10px"><button type="button" id="adPick">上傳封面</button><button type="button" id="adClr">移除封面</button></div>
+        <input type="file" id="adFile" accept="image/*" hidden>
+        <label class="note" style="display:block;margin-top:10px">或貼上網路圖片網址<input id="adUrl" type="url" inputmode="url" placeholder="https://…/cover.jpg"></label>
+        <button type="button" id="adUrlGo" style="margin-top:6px">使用這個網址</button>
+        <p class="note" id="adUrlMsg" style="margin:6px 0 0"></p>
+      </div>
+      <div class="adf">
+        <label class="note">專輯名稱 *<input id="adT" required></label>
+        <label class="note">藝人 *<input id="adA" required></label>
+        <div class="row">
+          <label class="note" style="flex:1 1 140px">格式<select id="adF"><option value="Vinyl">黑膠</option><option value="CD">CD</option><option value="Cassette">卡帶</option><option value="其他">其他</option></select></label>
+          <label class="note" style="flex:2 1 200px">格式說明<input id="adFt" placeholder="例：LP, Album, 180g"></label>
+        </div>
+        <div class="row">
+          <label class="note" style="flex:1 1 100px">年份<input id="adY" inputmode="numeric" placeholder="1977"></label>
+          <label class="note" style="flex:1 1 100px">國家<input id="adC" placeholder="Taiwan"></label>
+          <label class="note" style="flex:2 1 160px">條碼<input id="adB" inputmode="numeric"></label>
+        </div>
+        <div class="row">
+          <label class="note" style="flex:1 1 160px">廠牌<input id="adL"></label>
+          <label class="note" style="flex:1 1 160px">型號<input id="adN"></label>
+        </div>
+        <label class="note">類型／風格（用逗號分隔）<input id="adG" placeholder="例：Pop, Mandopop"></label>
+      </div>
+    </div>
+    <label class="note" style="display:block;margin-top:12px">曲目（一行一首，格式：位置 歌名 長度。位置和長度可省略）
+      <textarea id="adTr" rows="8" placeholder="A1 第一首歌 3:45&#10;A2 第二首歌 4:10&#10;B1 第三首歌 5:02"></textarea></label>
+    <div class="row" style="margin-top:16px;justify-content:flex-end">
+      <label class="note" id="adDestWrap" style="margin-right:auto;display:flex;align-items:center;gap:8px">加入到<select id="adDest" style="width:auto"><option value="coll">我的收藏</option><option value="wish">願望清單</option></select></label>
+      <button value="cancel" formnovalidate>取消</button><button class="pri" value="save" id="adSave">加入收藏</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="wishDlg">
+  <form method="dialog">
+    <h2 style="margin-top:0" id="wdTitle">願望設定</h2>
+    <div class="row">
+      <label class="note" style="flex:1 1 140px">優先順序<select id="wdPri"><option>高</option><option selected>中</option><option>低</option></select></label>
+      <label class="note" style="flex:2 1 200px">預算／目標價<input id="wdTarget" placeholder="例：NT$1500 以內"></label>
+    </div>
+    <label class="note" style="display:block;margin-top:10px">備註（想要哪個版本、在哪裡看到…）<textarea id="wdNote" style="min-height:72px;font-family:inherit"></textarea></label>
+    <label class="note" style="display:block;margin-top:10px">我找到的商品連結（一行一個，可以在網址前寫店名和價格）<textarea id="wdLinks" style="min-height:72px" placeholder="佳佳唱片 NT$1380 https://…&#10;https://www.amazon.co.jp/dp/…"></textarea></label>
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button value="cancel">取消</button><button class="pri" value="save">儲存</button></div>
+  </form>
+</dialog>
+
+<dialog id="setDlg">
+  <form method="dialog" id="setForm">
+    <h2 style="margin-top:0">Discogs 設定</h2>
+    <p class="note">到 Discogs 登入後，開啟 <a href="https://www.discogs.com/settings/developers" target="_blank" rel="noopener">設定 › Developers</a>，按「Generate new token」，把那串字貼在下面。Token 只存在這台電腦的瀏覽器裡。</p>
+    <input id="tok" autocomplete="off" placeholder="貼上個人 token">
+    <label class="note" style="display:block;margin-top:14px">市價幣別
+      <select id="cur"><option value="">跟 Discogs 帳號設定</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>CAD</option><option>CHF</option><option>NZD</option><option>SEK</option><option>MXN</option><option>BRL</option><option>ZAR</option></select></label>
+    <p class="note">Discogs 不支援新台幣。想看各品相的建議售價，需要在 Discogs 的 Settings › Seller Settings 填好資料（不必真的上架）。</p>
+    <h3 style="margin:18px 0 4px">Spotify（曲目播放鍵自動判斷）</h3>
+    <p class="note" id="spState"></p>
+    <div id="spStep1"><p class="note">按下面的按鈕會在瀏覽器打開 Spotify 授權，同意後會跳到唱片掃碼網頁並顯示一串授權代碼，複製後貼回這裡。</p>
+      <div class="row"><button type="button" id="spGo">連接 Spotify</button><button type="button" id="spOff">中斷連接</button></div></div>
+    <div id="spStep2" hidden><div class="row"><input id="spCode" autocomplete="off" placeholder="貼上授權代碼"><button type="button" class="pri" id="spDone">完成連接</button></div></div>
+    <div class="row" style="margin-top:16px;justify-content:flex-end">
+      <button value="cancel" formnovalidate>取消</button>
+      <button class="pri" value="save" id="tokSave">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="editDlg">
+  <form method="dialog">
+    <h2 style="margin-top:0" id="edTitle">編輯</h2>
+    <p class="msg" id="edDup" hidden></p>
+    <p class="msg" id="edReq" role="alert" hidden></p>
+    <div class="row">
+      <label class="note" style="flex:1 1 160px">入手狀態 <span class="req">*</span><select id="edSt"><option value="">—</option><option>全新未拆</option><option>全新已拆</option><option>二手</option></select></label>
+      <label class="note" style="flex:1 1 100%;order:3">唱片品相 <span class="req">*</span><select id="edMc"></select></label>
+      <label class="note" style="flex:1 1 160px">封套品相 <span class="req">*</span><select id="edSc"></select></label>
+    </div>
+    <div id="edColorWrap" style="margin-top:10px"><label class="note" style="display:block">膠色 <span class="req">*</span><select id="edColor"><option value="">—</option><option>黑色</option><option>純色</option><option>混色</option><option>圖膠</option></select></label>
+      <span class="note" id="edColorHint"></span></div>
+    <label class="note" style="display:block;margin-top:10px">標籤（用逗號分隔，或點下方快速加入）<input id="edTags" placeholder="例：簽名, 初版"></label>
+    <div class="chips" id="edTagPick"></div>
+    <div class="row" style="margin-top:10px">
+      <label class="note" style="flex:1.3">購入價格<span style="display:flex;gap:6px"><select id="edCur" aria-label="幣別" style="width:88px;flex:none"></select><input id="edPrice" inputmode="decimal" placeholder="金額" style="flex:1;min-width:0"></span></label>
+      <label class="note" style="flex:1">購入日期<input id="edDate" type="date"></label>
+      <label class="note" style="flex:1">購入地點<input id="edWhere" placeholder="例：佳佳唱片"></label>
+    </div>
+    <label class="note" style="display:block;margin-top:10px">盤面 Matrix / Runout（我的這張）<textarea id="edMx"></textarea></label>
+    <label class="note" style="display:block;margin-top:10px">備註<textarea id="edNote" style="min-height:64px;font-family:inherit"></textarea></label>
+    <div class="row" style="margin-top:16px;justify-content:flex-end">
+      <button value="cancel">取消</button><button class="pri" value="save" id="edSave">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"><span id="toastTxt"></span><button id="toastUndo">復原</button></div>
+
+<script>
+{
+const API = 'https://api.discogs.com';
+const K = {tok:'rs.token', coll:'rs.collection', wish:'rs.wishlist', cache:'rs.relcache', cur:'rs.currency'};
+const TAGS = ['初版', '再版', '限量', '彩膠', '簽名', '有側標', '缺側標', '附海報', '待清潔', '待售', '想升級版本'];
+const GRADE_ZH = {M: '全新', NM: '近全新', 'VG+': '極佳', VG: '良好', 'G+': '尚可', G: '普通', F: '差', P: '很差', Generic: '通用封套', 'No Cover': '無封套'};
+const GRADES = ['', 'M', 'NM', 'VG+', 'VG', 'G+', 'G', 'F', 'P'];
+const gradeLabel = g => g ? (GRADE_ZH[g] ? `${g}（${GRADE_ZH[g]}）` : g) : '';
+const GRADE_TIP = {M: '完全沒播放過、無瑕疵', NM: '幾乎完美，可能播放過但看不出痕跡', 'VG+': '有輕微使用痕跡，不影響聆聽', VG: '有明顯細紋或輕微雜音', 'G+': '雜音明顯但可以完整播放', G: '雜音多、有刮痕', F: '嚴重損傷，可能跳針', P: '幾乎無法播放'};
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => (typeof u === 'string' && u.startsWith('https://')) ? u : '';
+/* 自己上傳的封面存在 IndexedDB（容量比 localStorage 大） */
+const covers = {};
+const idb = (() => { let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('record-shelf', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('covers'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('covers', mode); const st = t.objectStore('covers'); const out = fn(st); t.oncomplete = () => res(out?.result); t.onerror = () => rej(t.error); }); };
+  return { put: (k, v) => tx('readwrite', st => st.put(v, k)), del: k => tx('readwrite', st => st.delete(k)),
+    all: async () => { const db = await open(); return new Promise((res, rej) => { const out = {}; const t = db.transaction('covers'); const c = t.objectStore('covers').openCursor();
+      c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }); } };
+})();
+const coverSrc = c => (c.coverId && covers[c.coverId]) || c.img || c.thumb || '';
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+};
+
+let token = store.get(K.tok, '');
+let coll = store.get(K.coll, []);
+let wish = store.get(K.wish, []);
+let relCache = store.get(K.cache, {});
+let cur = store.get(K.cur, '');
+let results = [];      // search results (release summaries)
+let scores = {};       // release id -> {score, hits:[]}
+let lastMaster = null;
+let busy = false;
+
+/* ---------- Discogs ---------- */
+function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+let lastCall = 0;
+async function api(path, params = {}) {
+  if (!token) throw new Error('NO_TOKEN');
+  const u = new URL(API + path);
+  for (const [k, v] of Object.entries(params)) if (v !== '' && v != null) u.searchParams.set(k, v);
+  u.searchParams.set('token', token);
+  const wait = lastCall + 1100 - Date.now();      // 60 次/分鐘：每次至少間隔 1.1 秒
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  lastCall = Date.now();
+  const res = await fetch(u);
+  if (res.status === 429) { await new Promise(r => setTimeout(r, 30000)); return api(path, params); }
+  if (res.status === 401) throw new Error('BAD_TOKEN');
+  if (res.status === 403 || res.status === 404) { const e = new Error('HTTP ' + res.status); e.status = res.status; throw e; }
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+async function getRelease(id) {
+  if (relCache[id]) return relCache[id];
+  const r = await api('/releases/' + id);
+  const slim = {
+    id: r.id, title: r.title, artist: (r.artists || []).map(a => a.name.replace(/ \(\d+\)$/, '')).join(', '),
+    year: r.year || '', released: r.released || '', country: r.country || '', master_id: r.master_id || null,
+    formats: (r.formats || []).map(f => ({name: f.name, qty: f.qty, desc: f.descriptions || [], text: f.text || ''})),
+    labels: (r.labels || []).map(l => ({name: l.name, catno: l.catno})),
+    ids: (r.identifiers || []).map(i => ({type: i.type, value: i.value, desc: i.description || ''})),
+    genres: r.genres || [], styles: r.styles || [],
+    img: safeUrl(r.images?.[0]?.uri) || safeUrl(r.thumb), thumb: safeUrl(r.thumb) || safeUrl(r.images?.[0]?.uri150),
+    uri: safeUrl(r.uri) || 'https://www.discogs.com/release/' + r.id,
+    tracks: (r.tracklist || []).filter(t => t.type_ !== 'heading').map(t => ({pos: t.position, title: t.title, dur: t.duration}))
+  };
+  relCache[slim.id] = slim;
+  const keys = Object.keys(relCache);
+  if (keys.length > 400) for (const k of keys.slice(0, keys.length - 400)) delete relCache[k];
+  store.set(K.cache, relCache);
+  return slim;
+}
+function sideOf(pos) {
+  const p = String(pos || '').trim();
+  let m = p.match(/^(?:CD|DVD|LP)?(\d+)[-.:]\d+/i); if (m) return '第 ' + m[1] + ' 片';
+  m = p.match(/^([A-Z])\d*[a-z]?$/i); if (m) return m[1].toUpperCase() + ' 面';
+  m = p.match(/^([A-Z]{2})\d*$/i); if (m) return m[1].toUpperCase() + ' 面';
+  return '';
+}
+const ytm = q => 'https://music.youtube.com/search?q=' + encodeURIComponent(q.trim());
+const spf = q => 'https://open.spotify.com/search/' + encodeURIComponent(q.trim());
+const cleanArtist = a => String(a || '').replace(/ \(\d+\)/g, '');
+function playBtns(type, a, t) {
+  const q = cleanArtist(a) + ' ' + t, d = esc(JSON.stringify({a: cleanArtist(a), t}));
+  return `<a class="pl" data-sp="${type}" data-q="${d}" href="${spf(q)}" target="_blank" rel="noopener" title="在 Spotify 播放">▶</a><a class="pl yt" href="${ytm(q)}" target="_blank" rel="noopener" title="在 YouTube Music 播放">YT</a>`;
+}
+function tracksHtml(tracks, artist, album) {
+  if (!tracks?.length) return '<span class="note">Discogs 未登錄曲目</span>';
+  let last = null, out = artist ? `<div class="plall">${playBtns('album', artist, album)}<span class="note">整張專輯</span></div>` : '';
+  for (const t of tracks) {
+    const sd = sideOf(t.pos);
+    if (sd !== last && sd) out += `<div class="side">${esc(sd)}</div>`;
+    last = sd;
+    out += `<div class="trk"><span class="mono">${esc(t.pos)}</span> ${esc(t.title)} <span class="note">${esc(t.dur)}</span>${artist ? `<span class="pls">${playBtns('track', artist, t.title)}</span>` : ''}</div>`;
+  }
+  return out;
+}
+const sideSummary = tracks => { const m = {}; for (const t of tracks || []) { const sd = sideOf(t.pos) || '曲目'; (m[sd] = m[sd] || []).push(t.title); } return Object.entries(m).map(([k, v]) => k + '：' + v.join(' / ')).join('\n'); };
+function moneyRaw(v, c) {
+  if (v == null || isNaN(v)) return '';
+  if (c === 'TWD') return 'NT$' + new Intl.NumberFormat('zh-TW', {maximumFractionDigits: 0}).format(v);
+  try { return new Intl.NumberFormat('zh-Hant', {style: 'currency', currency: c || 'USD', maximumFractionDigits: ['JPY', 'TWD'].includes(c) ? 0 : 2}).format(v); }
+  catch { return v + ' ' + (c || ''); }
+}
+/* 新台幣換算：匯率來自 ExchangeRate-API（每天更新一次，免金鑰） */
+let fx = store.get('rs.fx', null), twdOn = store.get('rs.twd', false);
+const toTWD = (v, c) => { if (v == null || isNaN(v)) return null; c = c || 'USD'; if (c === 'TWD') return v; const r = fx?.rates; return r && r[c] && r.TWD ? v / r[c] * r.TWD : null; };
+function money(v, c) {
+  if (twdOn) { const t = toTWD(v, c); if (t != null) return moneyRaw(Math.round(t), 'TWD'); }
+  return moneyRaw(v, c);
+}
+const valIn = (v, c) => twdOn ? (toTWD(v, c) ?? v) : v;   // 排序與加總用
+function fxNote() {
+  if (!twdOn || !fx) return '';
+  const d = new Date(fx.updated); const when = isNaN(d) ? fx.updated : d.toLocaleString('zh-TW', {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'});
+  return `<span class="note fxn">以 1 USD ≈ ${fx.rates.TWD.toFixed(2)} TWD 換算，匯率更新於 ${esc(when)}（<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>）</span>`;
+}
+async function loadFx(force) {
+  if (!force && fx && Date.now() - fx.fetchedAt < 6 * 3600e3) return true;
+  const srcs = [
+    async () => { const d = await (await fetch('https://open.er-api.com/v6/latest/USD')).json(); if (d.result !== 'success' || !d.rates?.TWD) throw 0; return {rates: d.rates, updated: d.time_last_update_utc}; },
+    async () => { const d = await (await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json')).json();
+      const r = Object.fromEntries(Object.entries(d.usd || {}).map(([k, v]) => [k.toUpperCase(), v])); if (!r.TWD) throw 0; return {rates: r, updated: d.date}; }];
+  for (const f of srcs) { try { const x = await f(); fx = {...x, fetchedAt: Date.now()}; store.set('rs.fx', fx); return true; } catch {} }
+  return !!fx;
+}
+async function setTwd(on, init) {
+  if (on) { if (!init) toast('讀取最新匯率…'); if (!(await loadFx(!init))) { toast('讀不到匯率，請確認網路後再試。'); on = false; } else if (!init) toast('已改用新台幣顯示'); }
+  twdOn = on; store.set('rs.twd', on);
+  for (const b of document.querySelectorAll('.fxBtn')) { b.setAttribute('aria-pressed', on); b.textContent = on ? '改回原幣別' : '換算成新台幣'; }
+  renderColl(); renderWish(); refreshItem();
+}
+const gradeKey = k => (String(k).match(/\(([^)]+)\)/)?.[1] || k).replace(/ or M-/, '');
+async function getPrice(id) {
+  const st = await api('/marketplace/stats/' + id, {curr_abbr: cur});
+  const p = {lowest: st.lowest_price?.value ?? null, currency: st.lowest_price?.currency || cur || '', forSale: st.num_for_sale ?? 0,
+    blocked: !!st.blocked_from_sale, sugg: null, at: today()};
+  try {
+    const sg = await api('/marketplace/price_suggestions/' + id);
+    const keys = Object.keys(sg || {});
+    if (keys.length) p.sugg = Object.fromEntries(keys.map(k => [gradeKey(k), {v: sg[k].value, c: sg[k].currency}]));
+  } catch { p.sugg = null; }
+  return p;
+}
+function priceHtml(p, grade) {
+  if (!p) return '<span class="note">尚未查詢</span>';
+  let h = p.blocked ? '<span class="note">Discogs 禁止販售此版本</span>'
+    : p.lowest != null ? `目前最低 <b class="price">${esc(money(p.lowest, p.currency))}</b> <span class="note">（${esc(p.forSale)} 件在售）</span>`
+    : '<span class="note">目前沒有人在賣</span>';
+  if (p.sugg) {
+    const g = grade && p.sugg[grade];
+    if (g) h += `<br>${esc(gradeLabel(grade))} 品相建議價 <b class="price">${esc(money(g.v, g.c))}</b>`;
+    h += `<br><span class="note">${Object.entries(p.sugg).map(([k, x]) => esc(k) + ' ' + esc(money(x.v, x.c))).join('，')}</span>`;
+  }
+  return h + `<br><span class="note">市價更新於 ${esc(p.at)}</span>${fxNote()}`;
+}
+const errText = e => e.message === 'NO_TOKEN' ? '還沒設定 Discogs token，請按右上角「Discogs 設定」。'
+  : e.message === 'BAD_TOKEN' ? 'Discogs 拒絕了這個 token，請重新產生並貼上。'
+  : '連不上 Discogs（' + e.message + '）。請確認網路，稍後再試。';
+
+/* ---------- 比對 ---------- */
+const norm = s => String(s || '').toUpperCase().replace(/[^0-9A-Z぀-ヿ一-鿿]/g, '');
+function matchScore(rel, lines) {
+  const mats = rel.ids.filter(i => /matrix|runout/i.test(i.type)).map(i => ({...i, n: norm(i.value)}));
+  let score = 0; const hits = [];
+  for (const ln of lines) {
+    const n = norm(ln); if (n.length < 3) continue;
+    let best = 0, bestId = null;
+    for (const m of mats) {
+      const s = m.n === n ? 1 : (m.n.includes(n) || n.includes(m.n)) && Math.min(n.length, m.n.length) >= 5 ? .9 : 0;
+      if (s > best) { best = s; bestId = m; }
+    }
+    score += best;
+    if (best >= .9 && bestId) hits.push(bestId.value);
+  }
+  return {score: lines.length ? score / lines.length : 0, hits, hasMx: mats.length > 0};
+}
+/* ---------- 搜尋 ---------- */
+async function doSearch(e) {
+  e?.preventDefault();
+  const raw = $('q').value.trim(); if (!raw || busy) return;
+  showTab('S'); busy = true; $('goBtn').disabled = true;
+  scores = {}; $('mx').value = ''; $('mxNote').textContent = ''; $('mxBar').hidden = true; $('results').innerHTML = ''; $('sEmpty').hidden = true;
+  setMsg('搜尋中…', true);
+  const fmt = $('fmt').value;
+  try {
+    const digits = raw.replace(/[\s-]/g, '');
+    let data, how;
+    if (/^\d{8,14}$/.test(digits)) {
+      data = await api('/database/search', {barcode: digits, type: 'release', format: fmt, per_page: 50});
+      how = '條碼 ' + digits;
+      if (!data.results.length) { data = await api('/database/search', {barcode: raw, type: 'release', format: fmt, per_page: 50}); }
+    } else {
+      data = await api('/database/search', {catno: raw, type: 'release', format: fmt, per_page: 50});
+      how = '型號 ' + raw;
+      if (!data.results.length) { data = await api('/database/search', {q: raw, type: 'release', format: fmt, per_page: 50}); how = '關鍵字 ' + raw; }
+    }
+    results = data.results.map(r => ({id: r.id, title: r.title, year: r.year || '', country: r.country || '',
+      format: (r.format || []).join(' · '), label: (r.label || [])[0] || '', catno: r.catno || '',
+      thumb: safeUrl(r.thumb), master_id: r.master_id || null, barcode: r.barcode || []}));
+    results.forEach(r => r.searched = raw);
+    lastMaster = results.find(r => r.master_id)?.master_id || null;
+    if (!results.length) { setMsg(`Discogs 找不到${esc(how)}的資料，改查 MusicBrainz…`, true); busy = false; $('goBtn').disabled = false; await mbSearch(raw); return; }
+    else setMsg(`${esc(how)}：找到 ${results.length} 個版本${data.pagination?.items > 50 ? '（只列出前 50 個）' : ''}。${results.length > 1 ? '黑膠可用下方的 Matrix 比對縮小範圍。' : ''} <button id="mbGo" style="min-height:34px;margin-left:6px">都不對？改查 MusicBrainz</button>`, true);
+    $('mxPanel').hidden = !results.length;
+    $('mxAll').hidden = !lastMaster;
+    renderResults();
+    if (results.length === 1) showDetail(results[0].id);
+  } catch (err) { setMsg(esc(errText(err))); if (err.message === 'NO_TOKEN') { spShow(); $('setDlg').showModal(); } }
+  busy = false; $('goBtn').disabled = false;
+}
+function setMsg(html, ok) { $('sMsg').innerHTML = html ? `<div class="msg${ok ? ' ok' : ''}">${html}</div>` : ''; }
+
+function cover(src) { return `<div class="disc"><div class="v"></div>${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>`; }
+function renderResults() {
+  const list = [...results];
+  if (Object.keys(scores).length) list.sort((a, b) => (scores[b.id]?.score ?? -1) - (scores[a.id]?.score ?? -1));
+  const topScore = Math.max(0, ...Object.values(scores).map(s => s.score));
+  $('results').innerHTML = list.map(r => {
+    const sc = scores[r.id]; const owned = coll.some(c => c.releaseId === r.id);
+    let tag = '';
+    if (sc) tag = !sc.hasMx ? '<span class="chip">Discogs 未登錄 Matrix</span>'
+      : sc.score >= .95 ? `<span class="chip hit">Matrix 完全相符</span>`
+      : sc.score > 0 ? `<span class="chip hit">Matrix 部分相符</span>`
+      : `<span class="chip">Matrix 不符</span>`;
+    return `<article class="rel${sc && sc.score === topScore && topScore > 0 ? ' sel' : ''}">
+      ${cover(r.thumb)}
+      <div><h3>${esc(r.title)}</h3>
+      <div class="meta"><span>${esc(r.format)}</span><span>${esc(r.country)}</span><span>${esc(r.year)}</span></div>
+      <div class="meta"><span>${esc(r.label)}</span><span class="mono">${esc(r.catno)}</span></div>
+      <div class="chips">${tag}${(sc?.hits || []).map(h => `<span class="chip hit mono">${esc(h)}</span>`).join('')}${owned ? '<span class="chip acc">已在收藏</span>' : ''}${wish.some(w => w.releaseId === r.id) ? '<span class="chip">已在願望清單</span>' : ''}${!owned && r.master_id && coll.some(c => c.masterId === r.master_id) ? '<span class="chip">已有另一個版本</span>' : ''}</div>
+      <div class="acts"><button data-d="${r.id}">詳細資料</button><button class="pri" data-a="${r.id}">加入收藏</button><button data-wa="${r.id}">加入願望清單</button></div></div>
+    </article>`;
+  }).join('');
+}
+
+let detailPrice = null;
+async function showDetail(id) {
+  openKey = null; $('paneBody').innerHTML = '<p class="note">讀取中…</p>'; openPane();
+  try {
+    const r = await getRelease(id);
+    const mats = r.ids.filter(i => /matrix|runout/i.test(i.type));
+    const other = r.ids.filter(i => !/matrix|runout/i.test(i.type));
+    $('paneBody').innerHTML = `
+      ${heroHtml(r.img, r.title, r.artist, [r.formats.map(f => f.name).join(' + '), r.country, r.year].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join(''))}
+      <div class="acts"><button class="pri" data-a="${r.id}">加入收藏</button><button data-wa="${r.id}">加入願望清單</button><a href="${esc(r.uri)}" target="_blank" rel="noopener"><button type="button">在 Discogs 開啟</button></a></div>
+      <h3>版本資訊</h3><dl>
+        <dt>格式</dt><dd>${r.formats.map(f => esc(`${f.qty > 1 ? f.qty + '× ' : ''}${f.name}${f.desc.length ? '，' + f.desc.join('、') : ''}${f.text ? '（' + f.text + '）' : ''}`)).join('<br>')}</dd>
+        <dt>廠牌／型號</dt><dd>${r.labels.map(l => `${esc(l.name)} <span class="mono">${esc(l.catno)}</span>`).join('<br>')}</dd>
+        <dt>發行</dt><dd>${esc(r.country)} ${esc(r.released || r.year)}</dd>
+        <dt>類型</dt><dd>${esc([...r.genres, ...r.styles].join('、'))}</dd>
+        <dt>Matrix</dt><dd class="mono">${mats.length ? mats.map(m => esc(m.value) + (m.desc ? ` <span class="note">(${esc(m.desc)})</span>` : '')).join('<br>') : '<span class="note">Discogs 未登錄</span>'}</dd>
+        ${other.length ? `<dt>其他編號</dt><dd class="mono">${other.map(m => esc(m.type + '：' + m.value)).join('<br>')}</dd>` : ''}
+      </dl>
+      <h3>參考市價</h3><div id="dPrice"><span class="note">查詢中…</span></div>
+      <h3>曲目</h3>${tracksHtml(r.tracks, r.artist, r.title)}`;
+    getPrice(id).then(p => { const el = $('dPrice'); if (el) el.innerHTML = priceHtml(p); detailPrice = {id, p}; })
+      .catch(err => { const el = $('dPrice'); if (el) el.innerHTML = `<span class="note">${esc(err.status ? '查不到市價' : errText(err))}</span>`; });
+  } catch (err) { $('paneBody').innerHTML = `<div class="msg">${esc(errText(err))}</div>`; }
+}
+
+async function runMatrix(expand) {
+  const lines = $('mx').value.split(/\n/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) { $('mxNote').textContent = '請先輸入至少一行 Matrix。'; return; }
+  if (busy) return; busy = true; $('mxBtn').disabled = $('mxAll').disabled = true;
+  try {
+    if (expand && lastMaster) {
+      $('mxNote').textContent = '讀取同專輯的所有版本…';
+      const fmt = $('fmt').value || (results.some(r => /vinyl/i.test(r.format)) ? 'Vinyl' : '');
+      const have = new Set(results.map(r => r.id));
+      for (let page = 1; page <= 4; page++) {
+        const d = await api(`/masters/${lastMaster}/versions`, {format: fmt, per_page: 100, page});
+        for (const v of d.versions || []) if (!have.has(v.id)) { have.add(v.id);
+          results.push({id: v.id, title: v.title, year: v.released || '', country: v.country || '', format: v.format || '',
+            label: v.label || '', catno: v.catno || '', thumb: safeUrl(v.thumb), master_id: lastMaster, barcode: []}); }
+        if (page >= (d.pagination?.pages || 1)) break;
+      }
+      renderResults();
+    }
+    const todo = results.slice(0, 120);
+    const bar = $('mxBar'); bar.hidden = false;
+    let n = 0;
+    for (const r of todo) {
+      const cached = !!relCache[r.id];
+      $('mxNote').textContent = `比對中 ${n + 1}/${todo.length}${cached ? '' : '（Discogs 每分鐘限 60 次，請稍候）'}`;
+      try { const rel = await getRelease(r.id); scores[r.id] = matchScore(rel, lines); } catch (err) { if (err.message === 'BAD_TOKEN' || err.message === 'NO_TOKEN') throw err; }
+      n++; bar.firstElementChild.style.width = (n / todo.length * 100) + '%';
+      if (n % 5 === 0 || n === todo.length) renderResults();
+    }
+    const good = Object.values(scores).filter(s => s.score >= .95).length;
+    const near = Object.values(scores).filter(s => s.score > 0).length;
+    $('mxNote').textContent = good ? `完全相符 ${good} 個版本，已排在最前面。` : near ? `沒有完全相符，${near} 個版本部分相符，已排在最前面。` : '沒有相符的版本。可能 Discogs 未登錄，或可試「擴大到同專輯所有版本」。';
+    if (results.length > todo.length) $('mxNote').textContent += `（只比對了前 ${todo.length} 個）`;
+  } catch (err) { $('mxNote').textContent = errText(err); }
+  busy = false; $('mxBtn').disabled = $('mxAll').disabled = false;
+}
+
+/* ---------- MusicBrainz 備用來源 ---------- */
+const MB = 'https://musicbrainz.org/ws/2';
+let mbLast = 0, mbResults = [];
+async function mb(path, params) {
+  const u = new URL(MB + path); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v); u.searchParams.set('fmt', 'json');
+  const wait = mbLast + 1100 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait)); mbLast = Date.now();  // 每秒最多 1 次
+  const res = await fetch(u, {headers: {Accept: 'application/json'}});
+  if (res.status === 503) { await new Promise(r => setTimeout(r, 3000)); return mb(path, params); }
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+const mbArtist = ac => (ac || []).map(a => (a.name || a.artist?.name || '') + (a.joinphrase || '')).join('');
+const mbEsc = v => String(v).replace(/([+\-&|!(){}\[\]^"~*?:\\/])/g, '\\$1');
+const blankFromQuery = () => { const raw = $('q').value.trim(), d = raw.replace(/[\s-]/g, ''); return /^\d{8,14}$/.test(d) ? {barcode: d} : {catno: raw}; };
+async function mbSearch(raw) {
+  if (!raw || busy) return; busy = true; showTab('S');
+  $('results').innerHTML = ''; $('mxPanel').hidden = true; $('sEmpty').hidden = true; scores = {};
+  const d = raw.replace(/[\s-]/g, ''), isBar = /^\d{8,14}$/.test(d);
+  const fmt = $('fmt').value;
+  try {
+    let q = isBar ? `barcode:${d}` : `catno:"${mbEsc(raw)}"`;
+    let data = await mb('/release', {query: q, limit: 25});
+    if (!data.releases?.length && !isBar) data = await mb('/release', {query: mbEsc(raw), limit: 25});
+    mbResults = (data.releases || []).map(r => ({
+      id: r.id, title: r.title, artist: mbArtist(r['artist-credit']), year: (r.date || '').slice(0, 4), date: r.date || '', country: r.country || '',
+      format: [...new Set((r.media || []).map(m => m.format).filter(Boolean))].join(' + '),
+      label: (r['label-info'] || []).map(l => l.label?.name).filter(Boolean).join(' / '), catno: (r['label-info'] || []).map(l => l['catalog-number']).filter(Boolean).join(' / '),
+      barcode: r.barcode || ''}))
+      .filter(r => !fmt || (fmt === 'Vinyl' ? /vinyl|"/i.test(r.format) : r.format.toLowerCase().includes(fmt.toLowerCase())) || !r.format);
+    const blank = '<button id="blankAdd" style="min-height:34px;margin-left:6px">直接手動新增</button>';
+    if (!mbResults.length) setMsg(`Discogs 和 MusicBrainz 都找不到「${esc(raw)}」。可以改用「藝人 專輯名」再搜一次，或${blank}`);
+    else setMsg(`Discogs 沒有這張；MusicBrainz 找到 ${mbResults.length} 筆可能的結果。請點「核對並加入」，對照手上的唱片修改後再存。都不對的話可以${blank}`, true);
+    $('results').innerHTML = mbResults.map(r => `<article class="rel">
+      <div class="disc"><div class="v"></div><img src="https://coverartarchive.org/release/${esc(r.id)}/front-250" alt="" loading="lazy" onerror="this.remove()"></div>
+      <div><h3>${esc(r.artist)} – ${esc(r.title)}</h3>
+      <div class="meta"><span>${esc(r.format || '格式不明')}</span><span>${esc(r.country)}</span><span>${esc(r.date)}</span></div>
+      <div class="meta"><span>${esc(r.label)}</span><span class="mono">${esc(r.catno)}</span></div>
+      <div class="chips"><span class="chip src">MusicBrainz</span>${r.barcode ? `<span class="chip mono">${esc(r.barcode)}</span>` : ''}</div>
+      <div class="acts"><button class="pri" data-mb="${esc(r.id)}">核對並加入</button><a href="https://musicbrainz.org/release/${esc(r.id)}" target="_blank" rel="noopener"><button type="button">在 MusicBrainz 開啟</button></a></div></div>
+    </article>`).join('');
+  } catch (err) { setMsg(`MusicBrainz 查詢失敗（${esc(err.message)}）。可以稍後再試，或<button id="blankAdd" style="min-height:34px;margin-left:6px">直接手動新增</button>`); }
+  busy = false;
+}
+async function mbPick(id) {
+  toast('從 MusicBrainz 讀取曲目…');
+  try {
+    const r = await mb('/release/' + id, {inc: 'recordings+artist-credits+labels+genres+release-groups'});
+    const media = r.media || [];
+    const tracks = media.flatMap(m => (m.tracks || []).map(t => ({
+      pos: /^[A-Z]/i.test(t.number || '') ? t.number : (media.length > 1 ? `${m.position}-${t.number || t.position}` : String(t.number || t.position)),
+      title: t.title, dur: t.length ? `${Math.floor(t.length / 60000)}:${String(Math.round(t.length / 1000) % 60).padStart(2, '0')}` : ''})));
+    const fmts = media.map(m => m.format || '');
+    const isVinyl = fmts.some(f => /vinyl|"/i.test(f)), isCD = fmts.some(f => /cd/i.test(f)), isCas = fmts.some(f => /cassette/i.test(f));
+    const genres = [...(r.genres || []), ...(r['release-group']?.genres || [])].map(g => g.name);
+    let cover = '';
+    if (r['cover-art-archive']?.front) cover = `https://coverartarchive.org/release/${id}/front-500`;
+    openAdd({prefill: {
+      title: r.title, artist: mbArtist(r['artist-credit']), format: isVinyl ? 'Vinyl' : isCD ? 'CD' : isCas ? 'Cassette' : '其他',
+      formatText: [...new Set(fmts.filter(Boolean))].map(f => media.filter(m => m.format === f).length > 1 ? media.filter(m => m.format === f).length + '× ' + f : f).join(' + '),
+      year: (r.date || '').slice(0, 4), released: r.date || '', country: r.country || '', barcode: r.barcode || '',
+      label: (r['label-info'] || []).map(l => l.label?.name).filter(Boolean).join(' / '), catno: (r['label-info'] || []).map(l => l['catalog-number']).filter(Boolean).join(' / '),
+      genres: [...new Set(genres)].join(', '), tracks, img: cover, source: 'musicbrainz', uri: 'https://musicbrainz.org/release/' + id}});
+  } catch (err) { toast('讀取 MusicBrainz 失敗：' + err.message); }
+}
+
+/* ---------- 手動新增／編輯基本資料 ---------- */
+let adEditing = null, adPrefill = null, adCover = undefined, adUrl = undefined;   // adCover: undefined 不變、'' 移除、data URL 新圖
+const tracksToText = tr => (tr || []).map(t => [t.pos, t.title, t.dur].filter(Boolean).join(' ')).join('\n');
+function parseTracks(txt) {
+  let n = 0;
+  return txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    let pos = '', dur = '', m;
+    if ((m = l.match(/^(\S+)\s+(.+)$/)) && /^([A-Z]{1,2}\d{0,2}|\d{1,2}([-.]\d{1,2})?)\.?$/i.test(m[1])) { pos = m[1].replace(/\.$/, ''); l = m[2]; }
+    if ((m = l.match(/^(.+?)\s+\(?(\d{1,2}:\d{2})\)?$/))) { l = m[1]; dur = m[2]; }
+    if (/^\d+$/.test(pos)) n = +pos; else if (!pos) pos = String(++n);
+    return {pos, title: l, dur};
+  });
+}
+function adShowCover(src) { $('adArt').innerHTML = '<div class="ph"></div>' + (src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ''); }
+function openAdd({key, prefill}) {
+  adEditing = key ? (coll.find(c => c.key === key) || wish.find(c => c.key === key)) : null; adPrefill = prefill || null; adCover = undefined; adUrl = undefined;
+  $('adUrl').value = ''; $('adUrlMsg').textContent = '';
+  const d = adEditing || prefill || {};
+  const F = {adT: 'title', adA: 'artist', adFt: 'formatText', adY: 'year', adC: 'country', adB: 'barcode', adL: 'label', adN: 'catno', adG: 'genres'};
+  for (const [id, f] of Object.entries(F)) $(id).value = d[f] || '';
+  $('adF').value = ['Vinyl', 'CD', 'Cassette'].includes(d.format) ? d.format : (d.format ? '其他' : 'Vinyl');
+  $('adTr').value = tracksToText(d.tracks);
+  adShowCover(adEditing ? coverSrc(adEditing) : d.img || '');
+  $('adTitle').textContent = adEditing ? '編輯基本資料' : prefill?.source === 'musicbrainz' ? '核對 MusicBrainz 資料' : '手動新增唱片';
+  $('adSrc').textContent = prefill?.source === 'musicbrainz' ? '以下資料來自 MusicBrainz，請對照手上的唱片修改，按「加入收藏」才會存。封面若不對可以重新上傳。' : '';
+  $('adDestWrap').hidden = !!adEditing; $('adDest').value = prefill?.dest || 'coll';
+  $('adSave').textContent = adEditing ? '儲存' : '加入';
+  $('addDlg').showModal(); $('adT').focus();
+}
+function resizeImage(file) {
+  return new Promise((res, rej) => { const img = new Image(); img.onload = () => {
+    const k = Math.min(1, 600 / Math.max(img.width, img.height)); const cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(img.src); res(cv.toDataURL('image/jpeg', .85)); }; img.onerror = rej; img.src = URL.createObjectURL(file); });
+}
+$('adPick').onclick = () => $('adFile').click();
+$('adFile').onchange = async () => { const f = $('adFile').files[0]; if (!f) return;
+  try { adCover = await resizeImage(f); adUrl = undefined; $('adUrl').value = ''; $('adUrlMsg').textContent = ''; adShowCover(adCover); } catch { toast('這個檔案無法當作封面。'); } $('adFile').value = ''; };
+$('adClr').onclick = () => { adCover = ''; adUrl = undefined; $('adUrl').value = ''; $('adUrlMsg').textContent = ''; adShowCover(''); };
+function useUrl() {
+  const u = $('adUrl').value.trim(); if (!u) return;
+  if (!/^https?:\/\/\S+$/i.test(u)) { $('adUrlMsg').textContent = '網址要以 https:// 或 http:// 開頭。'; return; }
+  $('adUrlMsg').textContent = '載入中…';
+  const img = new Image();
+  img.onload = () => { adUrl = u; adCover = undefined; adShowCover(u); $('adUrlMsg').textContent = '已套用。圖片仍放在原網站，如果對方刪除就會看不到，想長期保存建議下載後用「上傳封面」。'; };
+  img.onerror = () => { $('adUrlMsg').textContent = '這個網址讀不到圖片。請確認是圖片本身的網址（在圖片上按右鍵 › 複製圖片網址）。'; };
+  img.src = u;
+}
+$('adUrlGo').onclick = useUrl;
+$('adUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); useUrl(); } });
+$('addForm').addEventListener('submit', e => {
+  if (e.submitter?.value !== 'save') return;
+  if (!$('adT').value.trim() || !$('adA').value.trim()) { e.preventDefault(); toast('請至少填專輯名稱和藝人。'); return; }
+});
+$('addDlg').addEventListener('close', async () => {
+  if ($('addDlg').returnValue !== 'save') return;
+  const v = id => $(id).value.trim();
+  const base = {title: v('adT'), artist: v('adA'), format: $('adF').value, formatText: v('adFt') || ({Vinyl: 'Vinyl', CD: 'CD', Cassette: 'Cassette'}[$('adF').value] || ''),
+    year: v('adY'), country: v('adC'), barcode: v('adB').replace(/[\s-]/g, ''), label: v('adL'), catno: v('adN'), genres: v('adG'), tracks: parseTracks($('adTr').value)};
+  let item = adEditing;
+  if (item) Object.assign(item, base);
+  else {
+    item = {key: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), releaseId: null, masterId: null, released: adPrefill?.released || '',
+      source: adPrefill?.source || 'manual', uri: adPrefill?.uri || '', thumb: '', img: '', matrixDiscogs: [], matrixMine: '', status: '', tags: [],
+      buyPrice: '', buyDate: '', buyWhere: '', price: null, mediaCond: '', sleeveCond: '', note: '', addedAt: new Date().toLocaleString('sv-SE'), ...base};
+    if (adCover === undefined && !adUrl && adPrefill?.img) item.img = adPrefill.img;
+    if ($('adDest').value === 'wish') { Object.assign(item, {priority: '中', target: '', wishNote: ''}); wish.unshift(item); } else coll.unshift(item);
+  }
+  if (adUrl) { item.img = adUrl; item.thumb = ''; if (item.coverId) { delete covers[item.coverId]; idb.del(item.coverId).catch(() => {}); item.coverId = ''; } }
+  else if (adCover === '') { item.img = ''; item.thumb = ''; if (item.coverId) { delete covers[item.coverId]; idb.del(item.coverId).catch(() => {}); item.coverId = ''; } }
+  else if (adCover) {
+    const cid = item.coverId || 'c' + item.key; covers[cid] = adCover; item.coverId = cid;
+    try { await idb.put(cid, adCover); } catch { toast('封面無法存進瀏覽器，請匯出備份。'); }
+  }
+  const toWish = wish.includes(item);
+  saveColl(); if (!adEditing) showTab(toWish ? 'W' : 'C'); else { renderColl(); renderWish(); } refreshItem();
+  if (!adEditing) { toast(`已加入${toWish ? '願望清單' : ''}：${item.artist} – ${item.title}`); openItem(item.key); if (!toWish) { item.justAdded = true; openEdit(item.key); } else { const dt = dupText(item); if (dt) toast('提醒：' + dt); } }
+});
+
+/* ---------- 收藏 ---------- */
+function saveColl() { if (!store.set(K.coll, coll) || !store.set(K.wish, wish)) toast('瀏覽器無法儲存，請立刻匯出備份。'); $('cnt').textContent = coll.length || ''; $('wcnt').textContent = wish.length || ''; }
+async function buildItem(id) {
+    const r = await getRelease(id);
+    const src = results.find(x => x.id === id);
+    const mx = $('mx').value.trim();
+    const fmtName = r.formats[0]?.name || '';
+    const item = {
+      key: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      releaseId: r.id, masterId: r.master_id, artist: r.artist, title: r.title, year: r.year, released: r.released,
+      country: r.country, format: fmtName,
+      formatText: r.formats.map(f => `${f.qty > 1 ? f.qty + '× ' : ''}${f.name}${f.desc.length ? ', ' + f.desc.join(', ') : ''}${f.text ? ' (' + f.text + ')' : ''}`).join(' + '),
+      label: r.labels.map(l => l.name).join(' / '), catno: r.labels.map(l => l.catno).join(' / '),
+      barcode: src?.searched && /^\d[\d\s-]{6,}$/.test(src.searched) ? src.searched.replace(/[\s-]/g, '') : (r.ids.find(i => i.type === 'Barcode')?.value || ''),
+      matrixDiscogs: r.ids.filter(i => /matrix|runout/i.test(i.type)).map(i => i.value),
+      matrixMine: mx, genres: [...r.genres, ...r.styles].join(', '),
+      thumb: r.thumb, img: r.img, uri: r.uri, tracks: r.tracks, status: '', tags: [], buyPrice: '', buyDate: '', buyWhere: '',
+      price: detailPrice?.id === r.id ? detailPrice.p : null,
+      mediaCond: '', sleeveCond: '', note: '', addedAt: new Date().toLocaleString('sv-SE')
+    };
+    return {r, item};
+}
+async function addToWish(id) {
+  try {
+    const {r, item} = await buildItem(id);
+    if (dupInfo(item, wish)?.kind === 'same') { toast('願望清單裡已有這張。'); return; }
+    const dt = dupText(item);
+    Object.assign(item, {priority: '中', target: '', wishNote: '', matrixMine: ''});
+    wish.unshift(item); saveColl(); renderResults(); renderWish();
+    toast(`${dt ? '提醒：' + dt + ' ' : ''}已加入願望清單：${r.artist} – ${r.title}`, () => { wish = wish.filter(w => w.key !== item.key); saveColl(); renderResults(); renderWish(); });
+    if (!item.price) getPrice(r.id).then(p => { item.price = p; saveColl(); renderWish(); }).catch(() => {});
+  } catch (err) { toast(errText(err)); }
+}
+async function addToColl(id) {
+  try {
+    const {r, item} = await buildItem(id);
+    openEdit(null, item);   // 先填狀況，按「加入收藏」才真的存
+  } catch (err) { toast(errText(err)); }
+}
+function finishAdd(item) {
+  coll.unshift(item); saveColl(); renderResults(); renderColl();
+  toast(`已加入：${item.artist} – ${item.title}`, () => { coll = coll.filter(c => c.key !== item.key); saveColl(); renderResults(); renderColl(); });
+  if (!item.price && item.releaseId) getPrice(item.releaseId).then(p => { item.price = p; saveColl(); renderColl(); refreshItem(); }).catch(() => {});
+}
+/* 傳收藏到手機（手機掃碼頁唯讀） */
+function phoneData() {
+  const pick = (c, w) => {
+    const o = {k: c.key, id: c.releaseId || null, m: c.masterId || null, a: c.artist, t: c.title, y: c.year || '', c: c.country || '', fm: c.format || '', f: c.formatText || c.format || '',
+      lb: c.label || '', cat: c.catno || '', bc: c.barcode || '', mxd: c.matrixDiscogs || [], mx: c.matrixMine || '', img: /^https?:/.test(c.thumb || '') ? c.thumb : /^https?:/.test(c.img || '') ? c.img : '',
+      st: c.status || '', mc: c.mediaCond || '', sc: c.sleeveCond || '', vc: c.vinylColor || '', tg: c.tags || [], bp: c.buyPrice || '', bd: c.buyDate || '', bw: c.buyWhere || '', n: c.note || '',
+      g: c.genres || '', ad: c.addedAt || '', im: /^https?:/.test(c.img || '') ? c.img : '', pl: c.price?.lowest ?? '', pc: c.price?.lowest != null ? c.price.currency : '', ps: c.price?.forSale || ''};
+    if (w) Object.assign(o, {w: 1, pr: c.priority || '', tp: c.target || ''});
+    for (const k in o) if (o[k] === '' || o[k] == null || (Array.isArray(o[k]) && !o[k].length)) delete o[k];
+    return o;
+  };
+  return JSON.stringify({app: 'record-shelf-phone', v: 1, at: new Date().toLocaleString('sv-SE'), items: [...coll.map(c => pick(c)), ...wish.map(c => pick(c, 1))], hist: store.get('rs.valhist', []).slice(-120)});
+}
+$('phExp').onclick = () => { download(`唱片庫-手機用-${today()}.json`, phoneData(), 'application/json'); $('phMsg').textContent = `已下載（收藏 ${coll.length} 張、願望清單 ${wish.length} 張）。把檔案傳到手機，在掃碼頁「我的收藏 → 匯入」選取。`; };
+$('phCopy').onclick = async () => { const t = phoneData(); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } $('phMsg').textContent = `已複製（${Math.round(t.length / 1024)} KB）。用 LINE 或 Email 傳給自己，在手機掃碼頁「我的收藏 → 匯入」貼上。${t.length > 9000 ? '內容較長，LINE 可能會截斷，建議改用「下載手機用檔案」。' : ''}`; };
+/* 手機掃碼清單匯入 */
+function parseScan(t) {
+  const i = t.indexOf('{'); if (i < 0) throw new Error('看不懂這段內容，請確認是從手機「待加入」複製的。');
+  let j; try { j = JSON.parse(t.slice(i, t.lastIndexOf('}') + 1)); } catch { throw new Error('內容不完整，可能複製時被截斷了。'); }
+  if (j.app !== 'record-scanner' || !Array.isArray(j.items)) throw new Error('這不是手機掃碼清單。');
+  return j.items.filter(x => Number.isInteger(x.id) && (x.to === 'C' || x.to === 'W'));
+}
+let scanBusy = false;
+async function importScan(text) {
+  if (scanBusy) return;
+  let items; try { items = parseScan(text); } catch (e) { $('scanMsg').textContent = e.message; return; }
+  if (!items.length) { $('scanMsg').textContent = '清單是空的。'; return; }
+  const res = await importScanItems(items, false);
+  $('scanMsg').textContent = `完成：加入收藏 ${res.C} 張、願望清單 ${res.W} 張${res.skip ? `，略過 ${res.skip} 張` : ''}${res.fail.length ? `，${res.fail.length} 張查不到：${res.fail.join('、')}` : ''}。確認沒問題後，可以在手機按「清空待加入」。`;
+  if (res.C + res.W) $('scanTxt').value = '';
+}
+async function importScanItems(items, auto, onDone = () => {}) {
+  scanBusy = true; $('scanGo').disabled = true;
+  const res = {C: 0, W: 0, skip: 0, fail: []};
+  try {
+    for (const [n, x] of items.entries()) {
+      $('scanMsg').textContent = `處理中（${n + 1}/${items.length}）：${x.title || x.id}`;
+      let item;
+      try { ({item} = await buildItem(x.id)); } catch (e) { res.fail.push(x.title || x.id); continue; }
+      if (x.bc && /^\d{8,}$/.test(x.bc)) item.barcode = x.bc;
+      item.matrixMine = x.mx || '';
+      if (x.to === 'W') {
+        if (dupInfo(item, wish)?.kind === 'same') { res.skip++; onDone(x); continue; }
+        Object.assign(item, {priority: ['高', '中', '低'].includes(x.ed?.priority) ? x.ed.priority : '中', target: String(x.ed?.target || ''), wishNote: String(x.ed?.note || ''), matrixMine: ''});
+        wish.unshift(item); saveColl(); renderWish(); res.W++; onDone(x);
+        getPrice(item.releaseId).then(p => { item.price = p; saveColl(); renderWish(); }).catch(() => {});
+      } else {
+        const e = x.ed;
+        if (e && typeof e === 'object') {
+          const str = v => String(v || '').trim();
+          if (['全新未拆', '全新已拆', '二手'].includes(e.status)) item.status = e.status;
+          if (GRADES.includes(e.mediaCond)) item.mediaCond = e.mediaCond;
+          if ([...GRADES, 'Generic', 'No Cover'].includes(e.sleeveCond)) item.sleeveCond = e.sleeveCond;
+          if (item.format === 'Vinyl' && VCOLORS.includes(e.vinylColor)) item.vinylColor = e.vinylColor;
+          if (Array.isArray(e.tags)) item.tags = [...new Set(e.tags.map(str).filter(Boolean))];
+          const amt = str(e.buyAmt), cur = BUYCUR.find(c => c[0] === e.buyCur) || BUYCUR[0];
+          if (amt) item.buyPrice = parseNum(amt) != null && /^[\d,.\s]+$/.test(amt) ? cur[1] + amt.replace(/[,\s]/g, '') : amt;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(e.buyDate)) item.buyDate = e.buyDate;
+          item.buyWhere = str(e.buyWhere); item.note = str(e.note);
+        }
+        const before = coll.length;
+        if (auto && dupInfo(item, coll)?.kind !== 'same' && item.status && item.mediaCond && item.sleeveCond && (item.format !== 'Vinyl' || item.vinylColor)) { finishAdd(item); res.C++; onDone(x); continue; }
+        await new Promise(ok => { $('editDlg').addEventListener('close', () => setTimeout(ok), {once: true}); openEdit(null, item); $('edTitle').textContent = `加入收藏（手機 ${n + 1}/${items.length}）：${item.artist} – ${item.title}`; });
+        if (coll.length > before) { res.C++; onDone(x); } else res.skip++;
+      }
+    }
+  } finally { scanBusy = false; $('scanGo').disabled = false; }
+  $('dStat').textContent = `目前收藏 ${coll.length} 張，願望清單 ${wish.length} 張。`; renderColl();
+  return res;
+}
+$('scanGo').onclick = () => importScan($('scanTxt').value);
+$('scanPick').onclick = () => $('scanFile').click();
+$('scanFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { $('scanTxt').value = await f.text(); importScan($('scanTxt').value); } };
+/* 重複提醒：同版本（Discogs 編號或條碼相同）＝已有這張；同 master 或同藝人＋專輯名＝已有另一個版本 */
+const normName = x => norm(String(x || '').replace(/\(\d+\)/g, ''));
+function dupInfo(item, list) {
+  const bc = String(item.barcode || '').replace(/\D/g, '');
+  const same = list.find(c => c.key !== item.key && ((item.releaseId && c.releaseId === item.releaseId) || (bc.length >= 8 && String(c.barcode || '').replace(/\D/g, '') === bc)));
+  if (same) return {kind: 'same', c: same};
+  const other = list.find(c => c.key !== item.key && ((item.masterId && c.masterId === item.masterId) || (normName(c.title) === normName(item.title) && normName(c.artist) === normName(item.artist))));
+  return other ? {kind: 'other', c: other} : null;
+}
+function dupText(item) {
+  const out = [];
+  for (const [list, where] of [[coll, '我的收藏'], [wish, '願望清單']]) {
+    const d = dupInfo(item, list); if (!d) continue;
+    out.push(d.kind === 'same' ? `${where}裡已有這張（${d.c.formatText || d.c.format || ''}${d.c.country ? '，' + d.c.country : ''}${d.c.year ? ' ' + d.c.year : ''}）。`
+      : `${where}裡已有這張專輯的另一個版本（${d.c.formatText || d.c.format || ''}${d.c.country ? '，' + d.c.country : ''}${d.c.year ? ' ' + d.c.year : ''}${d.c.catno ? '，' + d.c.catno : ''}）。`);
+  }
+  return out.join(' ');
+}
+
+const genresOf = c => String(c.genres || '').split(/\s*,\s*/).filter(Boolean);
+function fillGenreFilter() {
+  const v = $('cg').value, cnt = {};
+  for (const c of coll) for (const g of new Set(genresOf(c))) cnt[g] = (cnt[g] || 0) + 1;
+  $('cg').innerHTML = '<option value="">全部風格類型</option>' + Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b)).map(g => `<option value="${esc(g)}">${esc(g)}（${cnt[g]}）</option>`).join('');
+  $('cg').value = cnt[v] ? v : '';
+}
+function fillTagFilter() {
+  const v = $('ct').value, tags = [...new Set(coll.flatMap(c => c.tags || []))].sort();
+  $('ct').innerHTML = '<option value="">全部標籤</option>' + tags.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  $('ct').value = [...$('ct').options].some(o => o.value === v) ? v : '';
+}
+let viewMode = store.get('rs.view', 'grid');
+function setView(v) { viewMode = v; store.set('rs.view', v); $('vGrid').setAttribute('aria-pressed', v === 'grid'); $('vList').setAttribute('aria-pressed', v === 'list'); renderColl(); }
+let openKey = null;
+function openItem(key) {
+  const c = coll.find(x => x.key === key); if (!c) { if (wish.some(w => w.key === key)) openWish(key); return; }
+  openKey = key;
+  if (!c.img && relCache[c.releaseId]?.img) { c.img = relCache[c.releaseId].img; saveColl(); }
+  const mats = c.matrixDiscogs || [];
+  $('paneBody').innerHTML = `
+    ${heroHtml(coverSrc(c), c.title, c.artist, (c.status ? `<span class="chip acc">${esc(c.status)}</span>` : '') + (c.tags || []).map(x => `<span class="chip">${esc(x)}</span>`).join(''))}
+    <div class="acts"><button class="pri" data-e="${esc(c.key)}">編輯狀況</button>${c.releaseId ? `<button data-p="${esc(c.key)}">更新市價</button>` : `<button data-m="${esc(c.key)}">編輯基本資料</button>`}${safeUrl(c.uri) ? `<a href="${esc(c.uri)}" target="_blank" rel="noopener"><button type="button">${c.source === 'musicbrainz' ? 'MusicBrainz' : 'Discogs'}</button></a>` : ''}<button data-x="${esc(c.key)}">刪除</button></div>
+    ${c.releaseId ? '' : `<p class="note">${c.source === 'musicbrainz' ? '資料來自 MusicBrainz，已由你核對修改。' : '手動新增的唱片。'}Discogs 沒有這張，所以不會顯示市價。</p>`}
+    <h3>版本資訊</h3><dl>
+      <dt>版本</dt><dd>${esc(c.formatText)}<br><span class="note">${esc(c.country)} ${esc(c.released || c.year)}</span></dd>
+      <dt>廠牌／型號</dt><dd>${esc(c.label)} <span class="mono">${esc(c.catno)}</span></dd>
+      ${c.barcode ? `<dt>條碼</dt><dd class="mono">${esc(c.barcode)}</dd>` : ''}
+      ${c.genres ? `<dt>類型</dt><dd>${esc(c.genres)}</dd>` : ''}
+      <dt>Discogs Matrix</dt><dd class="mono">${mats.length ? mats.map(esc).join('<br>') : '—'}</dd>
+    </dl>
+    <h3>參考市價</h3><div>${priceHtml(c.price, c.mediaCond)}</div>
+    <h3>我的這張</h3><dl>
+      ${c.format === 'Vinyl' ? `<dt>膠色</dt><dd>${esc(c.vinylColor || '—')}</dd>` : ''}<dt>唱片品相</dt><dd>${esc(gradeLabel(c.mediaCond) || '—')}</dd><dt>封套品相</dt><dd>${esc(gradeLabel(c.sleeveCond) || '—')}</dd>
+      <dt>購入</dt><dd>${esc([c.buyPrice, c.buyDate, c.buyWhere].filter(Boolean).join('，') || '—')}</dd>
+      <dt>我的 Matrix</dt><dd class="mono">${c.matrixMine ? esc(c.matrixMine).replace(/\n/g, '<br>') : '—'}</dd>
+      <dt>備註</dt><dd>${esc(c.note || '—')}</dd><dt>加入時間</dt><dd>${esc(c.addedAt)}</dd>
+    </dl>
+    <h3>曲目</h3>${tracksHtml(c.tracks, c.artist, c.title)}`;
+  openPane();
+}
+function heroHtml(src, title, artist, chips) {
+  return `<div class="hero" data-tone="dark"><div class="ph"></div>${src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ''}
+    <div class="hcap"><h2 id="iTitle">${esc(title)}</h2><div class="by">${esc(artist)}</div>${chips ? `<div class="chips">${chips}</div>` : ''}</div></div>`;
+}
+const toneCache = {};
+function applyTint(info) {
+  const pane = $('pane');
+  if (info?.color) { pane.style.setProperty('--pc', info.color); pane.classList.add('tinted'); } else pane.classList.remove('tinted');
+}
+function toneHero() {   // 看封面：下半部亮度決定字色，整體主色拿來當右側欄背景
+  const hero = $('paneBody').querySelector('.hero'), img = hero?.querySelector('img');
+  if (!img) { applyTint(null); return; }
+  const src = img.getAttribute('src');
+  if (toneCache[src]) { hero.dataset.tone = toneCache[src].tone; applyTint(toneCache[src]); return; }
+  applyTint(null);
+  const probe = new Image(); if (!src.startsWith('data:')) probe.crossOrigin = 'anonymous';
+  probe.onload = () => {
+    let info = {tone: 'dark', color: ''};
+    try {
+      const cv = document.createElement('canvas'); cv.width = 32; cv.height = 32; const cx = cv.getContext('2d', {willReadFrequently: true});
+      cx.drawImage(probe, 0, 0, 32, 32);
+      const all = cx.getImageData(0, 0, 32, 32).data; let L = 0, n = 0, R = 0, G = 0, B = 0, W = 0;
+      for (let i = 0; i < all.length; i += 4) {
+        const r = all[i], g = all[i + 1], b = all[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        const w = .15 + (mx - mn) / 255;   // 越鮮豔的像素權重越高，主色才不會被黑白灰稀釋
+        R += r * w; G += g * w; B += b * w; W += w;
+        if (i >= all.length * .55) { L += .2126 * r + .7152 * g + .0722 * b; n++; }
+      }
+      info = {tone: L / n > 150 ? 'light' : 'dark', color: `rgb(${Math.round(R / W)},${Math.round(G / W)},${Math.round(B / W)})`};
+    } catch {}   // 圖片不允許讀取像素時：深色漸層＋白字，右側欄用預設底色
+    toneCache[src] = info;
+    if (hero.isConnected) { hero.dataset.tone = info.tone; applyTint(info); }
+  };
+  probe.src = src;
+}
+function openPane() {
+  toneHero();
+  const was = !$('pane').hidden;
+  $('pane').hidden = false; $('app').classList.add('has-pane');
+  if (!was) $('pane').scrollTop = 0;
+  if (!was) $('paneX').focus({preventScroll: true});
+}
+const PW_DEF = 480;
+function setPW(w, save) {
+  const max = Math.max(340, Math.min(window.innerWidth - 220 - 320, window.innerWidth * .7));
+  w = Math.round(Math.min(Math.max(w, 340), window.innerWidth <= 1180 ? window.innerWidth : max));
+  document.documentElement.style.setProperty('--pw', w + 'px');
+  $('grip').setAttribute('aria-valuenow', w);
+  if (save) store.set('rs.paneW', w);
+}
+setPW(store.get('rs.paneW', PW_DEF));
+$('grip').addEventListener('pointerdown', e => {
+  e.preventDefault(); const g = $('grip'); g.setPointerCapture(e.pointerId); g.classList.add('on'); document.body.classList.add('dragging');
+  const right = $('pane').getBoundingClientRect().right;
+  const move = ev => setPW(right - ev.clientX);
+  const up = ev => { setPW(right - ev.clientX, true); g.classList.remove('on'); document.body.classList.remove('dragging'); g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); };
+  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up);
+});
+$('grip').addEventListener('dblclick', () => setPW(PW_DEF, true));
+$('grip').addEventListener('keydown', e => {
+  const cur = $('pane').getBoundingClientRect().width;
+  if (e.key === 'ArrowLeft') { setPW(cur + 40, true); e.preventDefault(); }
+  if (e.key === 'ArrowRight') { setPW(cur - 40, true); e.preventDefault(); }
+});
+function closePane() { $('pane').hidden = true; $('app').classList.remove('has-pane'); openKey = null; }
+$('paneX').onclick = closePane;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pane').hidden && !document.querySelector('dialog[open]')) closePane(); });
+const PRI = {高: 0, 中: 1, 低: 2};
+function parseLinks(txt) {
+  return txt.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(.*?)\s*(https?:\/\/\S+)\s*(.*)$/i);
+    return m ? {label: (m[1] + ' ' + m[3]).trim(), url: m[2]} : null; }).filter(Boolean);
+}
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+function shopLinks(c) {
+  const e = encodeURIComponent, base = `${c.artist} ${c.title}`.replace(/\s+/g, ' ').trim();
+  const v = c.format === 'Vinyl', cd = c.format === 'CD';
+  const en = e(base + (v ? ' vinyl' : cd ? ' CD' : '')), tw = e(base + (v ? ' 黑膠' : cd ? ' CD' : '')), jp = e(base + (v ? ' LP' : cd ? ' CD' : ''));
+  return [
+    ['國際', [
+      c.releaseId ? ['Discogs 市集（這個版本）', `https://www.discogs.com/sell/release/${c.releaseId}`] : ['Discogs 市集', `https://www.discogs.com/search/?q=${e(base)}&type=release`],
+      ['Amazon（美國）', `https://www.amazon.com/s?k=${en}`],
+      ['Amazon（日本）', `https://www.amazon.co.jp/s?k=${jp}`],
+      ['eBay', `https://www.ebay.com/sch/i.html?_nkw=${en}`],
+      ['CDJapan', `https://www.cdjapan.co.jp/searchuni?q=${e(base)}`],
+      ['Tower Records Japan', `https://tower.jp/search/item/${e(base)}`]]],
+    ['台灣', [
+      ['博客來', `https://search.books.com.tw/search/query/key/${tw}/cat/all`],
+      ['誠品線上', `https://www.eslite.com/Search?keyword=${tw}`],
+      ['蝦皮購物', `https://shopee.tw/search?keyword=${tw}`],
+      ['PChome 24h', `https://24h.pchome.com.tw/search/?q=${tw}`],
+      ['momo 購物', `https://www.momoshop.com.tw/search/searchShop.jsp?keyword=${tw}`],
+      ['露天拍賣', `https://www.ruten.com.tw/find/?q=${tw}`],
+      ['Yahoo 奇摩拍賣', `https://tw.bid.yahoo.com/search/auction/product?p=${tw}`]]]
+  ];
+}
+function shopHtml(c) {
+  const mine = (c.links || []).filter(l => safeUrl(l.url) || /^http:\/\//i.test(l.url));
+  return (mine.length ? `<div class="side">我找到的</div>${mine.map(l => `<div class="trk"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label || hostOf(l.url))}</a>${l.label ? ` <span class="note">${esc(hostOf(l.url))}</span>` : ''}</div>`).join('')}` : '')
+    + shopLinks(c).map(([g, arr]) => `<div class="side">${g}</div><div class="shops">${arr.map(([n, u]) => `<a class="shop" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div>`).join('')
+    + `<p class="note" style="margin-top:8px">以上會用「${esc(c.artist)} ${esc(c.title)}」${c.format === 'Vinyl' ? '加「黑膠／vinyl」' : c.format === 'CD' ? '加「CD」' : ''}幫你在各網站搜尋。找到中意的商品，可以在「編輯願望」裡貼上連結存起來。</p>`;
+}
+function renderWish() {
+  if ($('viewW').hidden) return;
+  const q = norm($('wq').value), f = $('wf').value, s = $('ws').value;
+  let list = wish.filter(c => (!f || (f === '其他' ? !['Vinyl', 'CD'].includes(c.format) : c.format === f))
+    && (!q || norm([c.artist, c.title, c.catno, c.barcode, c.label, c.wishNote, c.target, c.genres, ...(c.links || []).map(l => l.label)].join(' ')).includes(q)));
+  const cmp = (a, b) => String(a || '').localeCompare(String(b || ''), 'zh-Hant', {sensitivity: 'base', numeric: true});
+  const low = c => c.price?.lowest != null ? valIn(c.price.lowest, c.price.currency) : Infinity;
+  if (s === 'added') list.sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')));
+  if (s === 'pri') list.sort((a, b) => (PRI[a.priority] ?? 1) - (PRI[b.priority] ?? 1));
+  if (s === 'title') list.sort((a, b) => cmp(a.title, b.title));
+  if (s === 'artist') list.sort((a, b) => cmp(a.artist, b.artist));
+  if (s === 'price') list.sort((a, b) => low(a) - low(b));
+  if (!wish.length) { $('wish').innerHTML = '<div class="empty"><p>願望清單還是空的。</p></div>'; return; }
+  if (!list.length) { $('wish').innerHTML = '<div class="empty"><p>沒有符合條件的唱片。</p></div>'; return; }
+  $('wish').innerHTML = `<p class="note">顯示 ${list.length} / ${wish.length} 張 <button id="updWish">更新全部市價</button></p><div class="covers">${list.map(c => `<button class="tile" data-o="${esc(c.key)}" aria-label="${esc(c.artist + ' – ' + c.title)}">
+    <div class="art"><div class="ph"></div>${coverSrc(c) ? `<img src="${esc(coverSrc(c))}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="badge">優先 ${esc(c.priority || '中')}</span></div>
+    <b>${esc(c.title)}</b><span class="a">${esc(c.artist)}</span><span class="a">${esc([c.format === 'Vinyl' ? '黑膠' : c.format, c.country, c.year].filter(Boolean).join(' · '))}</span>${priceLine(c, true)}</button>`).join('')}</div>`;
+}
+function openWish(key) {
+  const c = wish.find(x => x.key === key); if (!c) return;
+  openKey = key;
+  $('paneBody').innerHTML = `
+    ${heroHtml(coverSrc(c), c.title, c.artist, `<span class="chip pri-${esc(c.priority || '中')}">優先 ${esc(c.priority || '中')}</span>`)}
+    <div class="acts"><button class="pri" data-own="${esc(c.key)}">已入手，移到收藏</button><button data-we="${esc(c.key)}">編輯願望</button>${c.releaseId ? `<button data-p="${esc(c.key)}">更新市價</button>` : `<button data-m="${esc(c.key)}">編輯基本資料</button>`}${safeUrl(c.uri) ? `<a href="${esc(c.uri)}" target="_blank" rel="noopener"><button type="button">${c.source === 'musicbrainz' ? 'MusicBrainz' : 'Discogs'}</button></a>` : ''}<button data-wx="${esc(c.key)}">刪除</button></div>
+    <h3>我的願望</h3><dl>
+      <dt>優先順序</dt><dd>${esc(c.priority || '中')}</dd>
+      <dt>預算／目標價</dt><dd>${esc(c.target || '—')}</dd>
+      <dt>備註</dt><dd>${esc(c.wishNote || '—')}</dd>
+      <dt>加入時間</dt><dd>${esc(c.addedAt)}</dd>
+    </dl>
+    <h3>參考市價</h3><div>${c.releaseId ? priceHtml(c.price) : '<span class="note">Discogs 沒有這張，無法查市價。</span>'}</div>
+    <h3>哪裡買</h3>${shopHtml(c)}
+    <h3>版本資訊</h3><dl>
+      <dt>版本</dt><dd>${esc(c.formatText)}<br><span class="note">${esc(c.country)} ${esc(c.released || c.year)}</span></dd>
+      <dt>廠牌／型號</dt><dd>${esc(c.label)} <span class="mono">${esc(c.catno)}</span></dd>
+      ${c.barcode ? `<dt>條碼</dt><dd class="mono">${esc(c.barcode)}</dd>` : ''}
+      ${c.genres ? `<dt>類型</dt><dd>${esc(c.genres)}</dd>` : ''}
+    </dl>
+    <h3>曲目</h3>${tracksHtml(c.tracks, c.artist, c.title)}`;
+  openPane();
+}
+let wEditing = null;
+function editWish(key) {
+  wEditing = wish.find(w => w.key === key); if (!wEditing) return;
+  $('wdTitle').textContent = wEditing.artist + ' – ' + wEditing.title;
+  $('wdPri').value = wEditing.priority || '中'; $('wdTarget').value = wEditing.target || ''; $('wdNote').value = wEditing.wishNote || ''; $('wdLinks').value = (wEditing.links || []).map(l => (l.label ? l.label + ' ' : '') + l.url).join('\n');
+  $('wishDlg').showModal();
+}
+$('wishDlg').addEventListener('close', () => {
+  if ($('wishDlg').returnValue !== 'save' || !wEditing) return;
+  Object.assign(wEditing, {priority: $('wdPri').value, target: $('wdTarget').value.trim(), wishNote: $('wdNote').value.trim(), links: parseLinks($('wdLinks').value)});
+  saveColl(); renderWish(); refreshItem();
+});
+function ownWish(key) {
+  const i = wish.findIndex(w => w.key === key); if (i < 0) return;
+  const w = wish[i]; wish.splice(i, 1);
+  const {priority, target, wishNote, links, ...rest} = w;
+  const item = {...rest, status: rest.status || '', tags: rest.tags || [], mediaCond: '', sleeveCond: '', buyPrice: '', buyDate: today(), buyWhere: '',
+    note: [rest.note, wishNote].filter(Boolean).join('\n'), addedAt: new Date().toLocaleString('sv-SE')};
+  coll.unshift(item); saveColl(); renderWish();
+  toast(`恭喜入手：${item.artist} – ${item.title}`, () => { coll = coll.filter(c => c.key !== item.key); wish.splice(i, 0, w); saveColl(); showTab('W'); closePane(); });
+  showTab('C'); openItem(item.key); item.justAdded = true; openEdit(item.key);
+}
+const refreshItem = () => { if (openKey && !$('pane').hidden) openItem(openKey); };
+function priceLine(c, lowestOnly) {
+  const g = !lowestOnly && c.price?.sugg?.[c.mediaCond];
+  if (g) return `<span class="pl"><b>${esc(money(g.v, g.c))}</b> ${esc(c.mediaCond)} 建議價</span>`;
+  if (c.price?.lowest != null) return `<span class="pl"><b>${esc(money(c.price.lowest, c.price.currency))}</b> 最低價</span>`;
+  return `<span class="pl none">${c.releaseId ? (c.price ? '目前沒人在賣' : '尚未查市價') : '無市價資料'}</span>`;
+}
+function renderRecent() {
+  const list = [...coll].sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || ''))).slice(0, 12);
+  $('recent').hidden = coll.length < 3; $('recent').classList.toggle('shut', !!store.get('rs.recentShut', false)); $('rTog').setAttribute('aria-expanded', !store.get('rs.recentShut', false));
+  $('strip').innerHTML = list.map(c => `<button class="tile" data-o="${esc(c.key)}" aria-label="${esc(c.artist + ' – ' + c.title)}">
+    <div class="art"><div class="ph"></div>${coverSrc(c) ? `<img src="${esc(coverSrc(c))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>
+    <b>${esc(c.title)}</b><span class="a">${esc(c.artist)}</span></button>`).join('');
+}
+const parseNum = x => { const m = String(x || '').replace(/,/g, '').match(/\d+(\.\d+)?/); return m ? +m[0] : null; };
+const BUYCUR = [['TWD', 'NT$', '新台幣'], ['USD', 'US$', '美元'], ['JPY', '¥', '日圓'], ['EUR', '€', '歐元'], ['GBP', '£', '英鎊'], ['HKD', 'HK$', '港幣'], ['CNY', 'RMB ', '人民幣'], ['KRW', '₩', '韓元']];
+function buyCurOf(t) {
+  t = String(t || '');
+  return /HK\$|HKD|港/i.test(t) ? 'HKD' : /RMB|CNY|人民幣/i.test(t) ? 'CNY' : /₩|KRW|韓/i.test(t) ? 'KRW' : /US\$|USD|美金|美元/i.test(t) ? 'USD' : /¥|JPY|円|日圓|日幣/i.test(t) ? 'JPY' : /€|EUR|歐/i.test(t) ? 'EUR' : /£|GBP|英鎊/i.test(t) ? 'GBP' : 'TWD';
+}
+function buyTWD(c) {   // 購入價格：寫 US$/¥/€ 等就照該幣別換算，其餘當新台幣
+  const v = parseNum(c.buyPrice); if (v == null) return null;
+  const cur = buyCurOf(c.buyPrice);
+  return cur === 'TWD' ? v : toTWD(v, cur);
+}
+const nt = v => moneyRaw(Math.round(v), 'TWD');
+function barsHtml(title, entries, max = 10) {
+  const top = entries.slice(0, max), rest = entries.slice(max).reduce((n, e) => n + e[1], 0);
+  if (rest) top.push(['其他', rest]);
+  const big = Math.max(1, ...top.map(e => e[1]));
+  return `<div class="panel"><h2>${esc(title)}</h2>${top.length ? top.map(([k, v]) => `<div class="brow" title="${esc(k)}：${v} 張"><span class="lb">${esc(k)}</span><span class="tr"><i style="width:${(v / big * 100).toFixed(1)}%"></i></span><span class="nv">${v}</span></div>`).join('') : '<p class="note">還沒有資料。</p>'}</div>`;
+}
+const countBy = (arr, f) => { const m = {}; for (const x of arr) for (const k of [].concat(f(x)).filter(Boolean)) m[k] = (m[k] || 0) + 1; return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+function renderStats() {
+  if ($('viewT').hidden) return;
+  if (!coll.length) { $('stats').innerHTML = '<div class="empty"><p>收藏還是空的，加入唱片後這裡會出現統計。</p></div>'; return; }
+  const fmtName = c => c.format === 'Vinyl' ? '黑膠' : c.format === 'Cassette' ? '卡帶' : c.format || '其他';
+  let buy = 0, nb = 0, val = 0, nv = 0, both = 0, bothBuy = 0, bothVal = 0;
+  const gains = [];
+  for (const c of coll) {
+    const b = buyTWD(c), x = itemVal(c), v = x ? toTWD(x.v, x.c) : null;
+    if (b != null) { buy += b; nb++; } if (v != null) { val += v; nv++; }
+    if (b != null && v != null) { both++; bothBuy += b; bothVal += v; gains.push({c, b, v, d: v - b, p: b ? (v - b) / b : 0}); }
+  }
+  gains.sort((a, b) => b.d - a.d);
+  const diff = bothVal - bothBuy;
+  const kpi = (label, value, sub) => `<div class="kpi"><span>${label}</span><b>${value}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const decades = countBy(coll, c => +c.year ? Math.floor(+c.year / 10) * 10 + ' 年代' : '').sort((a, b) => parseInt(a[0]) - parseInt(b[0]));
+  const hist = store.get('rs.valhist', []);
+  $('stats').innerHTML = `<div class="kpis">
+      ${kpi('收藏', coll.length + ' 張', countBy(coll, fmtName).map(([k, v]) => `${esc(k)} ${v}`).join('・'))}
+      ${kpi('購入花費', nb ? esc(nt(buy)) : '—', nb ? `${nb} 張有填購入價格` : '在「編輯狀況」填購入價格')}
+      ${kpi('目前市價', nv ? esc(nt(val)) : (fx ? '—' : '需要匯率'), nv ? `${nv} 張查得到市價` : '在收藏頁按「更新全部市價」')}
+      ${kpi('漲跌', both ? `<span class="${diff >= 0 ? 'up' : 'dn'}">${diff >= 0 ? '+' : '−'}${esc(nt(Math.abs(diff)))}</span>` : '—', both ? `${both} 張同時有購入價和市價，合計 ${diff >= 0 ? '+' : '−'}${Math.abs(bothBuy ? diff / bothBuy * 100 : 0).toFixed(0)}%` : '需要購入價格和市價')}
+    </div>
+    <div class="panel"><h2>收藏總值走勢</h2><p class="note" style="margin-top:0">${hist.length < 2 ? '從現在起，每次更新市價都會記下當天的收藏總值（新台幣）。記到兩天以上就會畫出走勢。' : `共 ${hist.length} 筆紀錄，滑鼠移到線上可看每一天的數字。`}</p>${hist.length >= 2 ? '<div class="fig" id="trend"><svg role="img" aria-label="收藏總值走勢"></svg><div class="tip" id="ttip"></div></div>' : ''}</div>
+    ${gains.length ? `<div class="panel"><h2>漲最多的唱片</h2><div class="scroll"><table class="gt stack"><thead><tr><th>專輯</th><th class="n">購入</th><th class="n">目前市價</th><th class="n">漲跌</th></tr></thead><tbody>${gains.slice(0, 8).map(g => `<tr data-o="${esc(g.c.key)}" style="cursor:pointer"><td><b>${esc(g.c.title)}</b><br><span class="note">${esc(g.c.artist)}</span></td><td class="n">${esc(nt(g.b))}</td><td class="n">${esc(nt(g.v))}</td><td class="n" style="color:${g.d >= 0 ? 'var(--ok)' : 'var(--acc)'}">${g.d >= 0 ? '+' : '−'}${esc(nt(Math.abs(g.d)))}<br><small>${g.d >= 0 ? '+' : '−'}${Math.abs(g.p * 100).toFixed(0)}%</small></td></tr>`).join('')}</tbody></table></div></div>` : ''}
+    <div class="sgrid">
+      ${barsHtml('格式', countBy(coll, fmtName))}
+      ${barsHtml('風格類型', countBy(coll, c => genresOf(c)))}
+      ${barsHtml('年代', decades, 12)}
+      ${barsHtml('發行國家', countBy(coll, c => c.country || '未填'))}
+    </div>
+    <p class="note">市價和非台幣的購入價格都以目前匯率換算成新台幣${fx ? `（1 USD ≈ ${fx.rates.TWD.toFixed(2)} TWD）` : ''}。購入價格寫成「US$30」「¥3000」會照該幣別換算，沒寫幣別的當作新台幣。</p>`;
+  if (hist.length >= 2) drawTrend(hist);
+}
+let trendRO;
+function drawTrend(hist) {
+  const box = $('trend'), svg = box.querySelector('svg'), tip = $('ttip');
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight, L = 70, R = 16, T = 14, B = 28;
+    const xs = hist.map(h => new Date(h.d + 'T00:00:00').getTime()), ys = hist.map(h => h.twd);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), lo = Math.min(...ys), hi = Math.max(...ys), pad = (hi - lo) * .15 || hi * .1 || 1;
+    const y0 = Math.max(0, lo - pad), y1 = hi + pad;
+    const X = t => L + (t - x0) / ((x1 - x0) || 1) * (W - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+    const ticks = [0, .5, 1].map(f => y0 + (y1 - y0) * f);
+    const pts = hist.map((h, i) => [X(xs[i]), Y(ys[i])]);
+    svg.innerHTML = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(nt(v))}</text>`).join('')
+      + `<text x="${L}" y="${H - 6}" font-size="12" fill="var(--mute)">${esc(hist[0].d)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(hist[hist.length - 1].d)}</text>`
+      + `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/>`
+      + `<circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`
+      + `<line id="xh" y1="${T}" y2="${H - B}" stroke="var(--mute)" stroke-width="1" visibility="hidden"/><circle id="xd" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2" visibility="hidden"/>`
+      + `<rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" id="hit"/>`;
+    const hit = svg.querySelector('#hit'), xh = svg.querySelector('#xh'), xd = svg.querySelector('#xd');
+    hit.onpointermove = e => {
+      const r = svg.getBoundingClientRect(), mx = e.clientX - r.left; let k = 0;
+      pts.forEach((p, i) => { if (Math.abs(p[0] - mx) < Math.abs(pts[k][0] - mx)) k = i; });
+      xh.setAttribute('x1', pts[k][0]); xh.setAttribute('x2', pts[k][0]); xh.setAttribute('visibility', 'visible');
+      xd.setAttribute('cx', pts[k][0]); xd.setAttribute('cy', pts[k][1]); xd.setAttribute('visibility', 'visible');
+      tip.textContent = `${hist[k].d}　${nt(hist[k].twd)}（${hist[k].n} 張有市價）`; tip.style.left = pts[k][0] + 'px'; tip.style.top = pts[k][1] + 'px'; tip.style.display = 'block';
+    };
+    hit.onpointerleave = () => { xh.setAttribute('visibility', 'hidden'); xd.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; };
+  };
+  trendRO?.disconnect(); trendRO = new ResizeObserver(draw); trendRO.observe(box);
+}
+function renderColl() {
+  renderRecent();
+  fillTagFilter(); fillGenreFilter();
+  const q = norm($('cq').value), f = $('cf').value, s = $('cs').value, t = $('ct').value, g = $('cg').value, st = $('cst').value;
+  let list = coll.filter(c => {
+    if (f === 'Vinyl' && c.format !== 'Vinyl') return false;
+    if (f === 'CD' && c.format !== 'CD') return false;
+    if (f === '其他' && (c.format === 'Vinyl' || c.format === 'CD')) return false;
+    if (g && !genresOf(c).includes(g)) return false;
+    if (st && (st === '-' ? !!c.status : c.status !== st)) return false;
+    if (t && !(c.tags || []).includes(t)) return false;
+    return !q || norm([c.artist, c.title, c.catno, c.barcode, c.label, c.matrixMine, c.note, c.buyWhere, c.vinylColor, c.genres, ...(c.tags || []), ...(c.matrixDiscogs || []), ...(c.tracks || []).map(x => x.title)].join(' ')).includes(q);
+  });
+  const val = c => c.price?.sugg?.[c.mediaCond]?.v ?? c.price?.lowest ?? null;
+  const cmp = (a, b) => String(a || '').localeCompare(String(b || ''), 'zh-Hant', {sensitivity: 'base', numeric: true});
+  if (s === 'title') list.sort((a, b) => cmp(a.title.replace(/^the\s+/i, ''), b.title.replace(/^the\s+/i, '')) || cmp(a.artist, b.artist));
+  if (s === 'artist') list.sort((a, b) => cmp(a.artist.replace(/^the\s+/i, ''), b.artist.replace(/^the\s+/i, '')) || (+a.year || 0) - (+b.year || 0));
+  if (s === 'added') list.sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')));
+  if (s === 'year') list.sort((a, b) => (+a.year || 9999) - (+b.year || 9999));
+  if (s === 'yearNew') list.sort((a, b) => (+b.year || 0) - (+a.year || 0));
+  const valC = c => { const v = val(c); return v == null ? null : valIn(v, c.price?.sugg?.[c.mediaCond]?.c || c.price?.currency); };
+  if (s === 'price') list.sort((a, b) => (valC(b) ?? -1) - (valC(a) ?? -1));
+  // 估值摘要（依幣別分開加總）
+  const sums = {}; let priced = 0;
+  for (const c of list) { const v = val(c); if (v != null) { let cc = c.price?.sugg?.[c.mediaCond]?.c || c.price.currency, x = v; if (twdOn) { const t = toTWD(v, cc); if (t != null) { x = t; cc = 'TWD'; } } sums[cc] = (sums[cc] || 0) + x; priced++; } }
+  $('valSum').hidden = !priced;
+  $('valSum').innerHTML = priced ? `這 ${list.length} 張中有 ${priced} 張查得到市價，合計約 <b class="price">${Object.entries(sums).map(([cc, v]) => esc(moneyRaw(cc === 'TWD' ? Math.round(v) : v, cc))).join(' + ')}</b> <span class="note">（有填品相且有建議價的用建議價，否則用目前最低價）</span> <button id="updAll" style="margin-left:8px">更新全部市價</button>${fxNote()}`
+    : '';
+  if (!coll.length) { $('coll').innerHTML = '<div class="empty"><p>收藏還是空的。搜尋條碼後按「加入收藏」。</p></div>'; return; }
+  if (!list.length) { $('coll').innerHTML = '<div class="empty"><p>沒有符合條件的唱片。</p></div>'; return; }
+  const head = `<p class="note">顯示 ${list.length} / ${coll.length} 張${priced ? '' : ' <button id="updAll">查詢全部市價</button>'}</p>`;
+  if (viewMode === 'grid') {
+    $('coll').innerHTML = head + `<div class="covers">${list.map(c => `<button class="tile" data-o="${esc(c.key)}" aria-label="${esc(c.artist + ' – ' + c.title)}">
+      <div class="art"><div class="ph"></div>${coverSrc(c) ? `<img src="${esc(coverSrc(c))}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="badge">${esc(c.format === 'Vinyl' ? '黑膠' : c.format || '')}${c.status ? '・' + esc(c.status) : ''}</span>${(c.tags || []).length ? `<span class="tagb">${c.tags.slice(0, 3).map(t => `<i>${esc(t)}</i>`).join('')}${c.tags.length > 3 ? `<i>+${c.tags.length - 3}</i>` : ''}</span>` : ''}</div>
+      <b>${esc(c.title)}</b><span class="a">${esc(c.artist)}</span><span class="a">${esc([c.country, c.year].filter(Boolean).join(' · '))}</span>${s === 'price' ? priceLine(c) : ''}</button>`).join('')}</div>`;
+    return;
+  }
+  $('coll').innerHTML = head + `<table class="stack"><thead><tr><th></th><th>藝人／專輯</th><th>版本</th><th>廠牌／型號</th><th>我的這張</th><th>參考市價</th><th></th></tr></thead><tbody>${
+    list.map(c => `<tr><td>${coverSrc(c) ? `<img src="${esc(coverSrc(c))}" alt="" loading="lazy" onerror="this.remove()">` : ''}</td>
+      <td><b>${esc(c.artist)}</b><br>${esc(c.title)}${c.tracks?.length ? `<details><summary>曲目 ${c.tracks.length} 首</summary>${tracksHtml(c.tracks)}</details>` : ''}</td>
+      <td>${esc(c.formatText)}<br><span class="note">${esc(c.country)} ${esc(c.year)}</span></td>
+      <td>${esc(c.label)}<br><span class="mono">${esc(c.catno)}</span>${c.barcode ? `<br><span class="mono note">${esc(c.barcode)}</span>` : ''}</td>
+      <td><div class="chips" style="margin:0">${c.status ? `<span class="chip acc">${esc(c.status)}</span>` : ''}${(c.tags || []).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
+        ${[c.vinylColor && esc(c.vinylColor), c.mediaCond && '唱片 ' + esc(gradeLabel(c.mediaCond)), c.sleeveCond && '封套 ' + esc(gradeLabel(c.sleeveCond))].filter(Boolean).join('／')}
+        ${c.buyPrice || c.buyDate || c.buyWhere ? `<br><span class="note">購入 ${esc([c.buyPrice, c.buyDate, c.buyWhere].filter(Boolean).join('，'))}</span>` : ''}
+        ${c.matrixMine ? `<br><span class="mono note">${esc(c.matrixMine).replace(/\n/g, '<br>')}</span>` : ''}
+        ${c.note ? `<br><span class="note">${esc(c.note)}</span>` : ''}</td>
+      <td>${priceHtml(c.price, c.mediaCond)}</td>
+      <td><div class="acts" style="margin:0"><button data-e="${esc(c.key)}">編輯</button>${c.releaseId ? `<button data-p="${esc(c.key)}">更新市價</button>` : `<button data-m="${esc(c.key)}">基本資料</button>`}${safeUrl(c.uri) ? `<a href="${esc(c.uri)}" target="_blank" rel="noopener"><button type="button">${c.source === 'musicbrainz' ? 'MusicBrainz' : 'Discogs'}</button></a>` : ''}<button data-x="${esc(c.key)}">刪除</button></div></td></tr>`).join('')
+  }</tbody></table>`;
+}
+const itemVal = c => { const g = c.price?.sugg?.[c.mediaCond]; return g ? {v: g.v, c: g.c} : c.price?.lowest != null ? {v: c.price.lowest, c: c.price.currency} : null; };
+async function recordValue() {   // 每次更新市價後記一筆收藏總值（同一天只留最後一筆）
+  await loadFx(false);
+  let twd = 0, n = 0;
+  for (const c of coll) { const x = itemVal(c); if (!x) continue; const t = toTWD(x.v, x.c); if (t == null) continue; twd += t; n++; }
+  if (!n) return;
+  const hist = store.get('rs.valhist', []), d = today();
+  const rec = {d, twd: Math.round(twd), n, total: coll.length};
+  if (hist.length && hist[hist.length - 1].d === d) hist[hist.length - 1] = rec; else hist.push(rec);
+  store.set('rs.valhist', hist.slice(-400));
+}
+async function updatePrices(items) {
+  if (busy) return; busy = true; let n = 0, fail = 0;
+  for (const c of items) {
+    toast(`更新市價 ${++n}/${items.length}…`);
+    try { c.price = await getPrice(c.releaseId); } catch (err) { fail++; if (err.message === 'NO_TOKEN' || err.message === 'BAD_TOKEN') { toast(errText(err)); break; } }
+    saveColl();
+  }
+  busy = false; await recordValue(); renderColl(); renderWish(); refreshItem(); renderStats(); toast(fail ? `市價更新完成，${fail} 張查詢失敗` : '市價更新完成');
+}
+let editing = null;
+const VCOLORS = ['黑色', '純色', '混色', '圖膠'];
+const ED = {edMx: 'matrixMine', edNote: 'note', edMc: 'mediaCond', edSc: 'sleeveCond', edSt: 'status', edColor: 'vinylColor', edDate: 'buyDate', edWhere: 'buyWhere'};
+const parseTags = v => [...new Set(v.split(/[,，、]/).map(x => x.trim().replace(/^#/, '')).filter(Boolean))];
+function drawTagPick() {
+  const have = parseTags($('edTags').value);
+  $('edTagPick').innerHTML = [...new Set([...TAGS, ...coll.flatMap(c => c.tags || [])])].map(t => `<button type="button" class="chip pick${have.includes(t) ? ' hit' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
+}
+let pendingAdd = null, editAdding = false;
+$('edSave').addEventListener('click', e => {
+  if (!editAdding) return;
+  const miss = [['edSt', '入手狀態'], ['edMc', '唱片品相'], ['edSc', '封套品相'], ...($('edColorWrap').hidden ? [] : [['edColor', '膠色']])].filter(([id]) => !$(id).value);
+  for (const id of ['edSt', 'edMc', 'edSc', 'edColor']) $(id).classList.toggle('bad', miss.some(m => m[0] === id));
+  if (miss.length) { e.preventDefault(); $('edReq').hidden = false; $('edReq').textContent = '請填：' + miss.map(m => m[1]).join('、'); $(miss[0][0]).focus(); }
+});
+function openEdit(key, pending) {
+  editing = pending || coll.find(c => c.key === key); if (!editing) return;
+  pendingAdd = pending || null;
+  editAdding = !!pending || !!editing.justAdded;
+  const dt = pending ? dupText(pending) : (editing.justAdded ? dupText(editing) : ''); delete editing.justAdded;
+  document.getElementById('editDlg').classList.toggle('adding', editAdding); $('edReq').hidden = true;
+  $('edDup').hidden = !dt; $('edDup').textContent = dt ? '⚠ ' + dt + (pending ? '仍要加入的話，按「加入收藏」。' : '') : '';
+  $('edTitle').textContent = (pending ? '加入收藏：' : '') + editing.artist + ' – ' + editing.title;
+  $('edSave').textContent = pending ? '加入收藏' : '儲存';
+  for (const o of $('edColor').querySelectorAll('.legacy')) o.remove();
+  if (editing.vinylColor && !VCOLORS.includes(editing.vinylColor)) $('edColor').insertAdjacentHTML('beforeend', `<option class="legacy" value="${esc(editing.vinylColor)}">${esc(editing.vinylColor)}（舊資料，請改選上面分類）</option>`);
+  for (const [id, f] of Object.entries(ED)) $(id).value = editing[f] || '';
+  { const bp = String(editing.buyPrice || '').trim(), n = parseNum(bp);
+    $('edCur').value = bp ? buyCurOf(bp) : (store.get('rs.buyCur', 'TWD') || 'TWD');
+    $('edPrice').value = !bp ? '' : n != null && /^[^\d]*[\d,.\s]+[^\d]*$/.test(bp) ? String(n) : bp; }
+  $('edTags').value = (editing.tags || []).join(', '); drawTagPick();
+  $('edColorWrap').hidden = editing.format !== 'Vinyl';
+  const fx = (relCache[editing.releaseId]?.formats || []).flatMap(f => [f.text, ...f.desc]).filter(Boolean).join('、');
+  $('edColorHint').textContent = 'Discogs 格式標示：' + (fx || editing.formatText || '—');
+  $('editDlg').showModal();
+}
+$('edTags').addEventListener('input', drawTagPick);
+$('edTagPick').addEventListener('click', e => {
+  const t = e.target.closest('[data-tag]')?.dataset.tag; if (!t) return;
+  const have = parseTags($('edTags').value);
+  $('edTags').value = (have.includes(t) ? have.filter(x => x !== t) : [...have, t]).join(', '); drawTagPick();
+});
+$('editDlg').addEventListener('close', () => {
+  const item = pendingAdd; pendingAdd = null;
+  if ($('editDlg').returnValue !== 'save' || !editing) { if (item) toast('已取消，沒有加入收藏。'); return; }
+  for (const [id, f] of Object.entries(ED)) editing[f] = $(id).value.trim();
+  { const raw = $('edPrice').value.trim(), cur = $('edCur').value, n = parseNum(raw);
+    editing.buyPrice = !raw ? '' : n != null && /^[\d,.\s]+$/.test(raw) ? BUYCUR.find(c => c[0] === cur)[1] + raw.replace(/[,\s]/g, '') : raw;
+    store.set('rs.buyCur', cur); }
+  editing.tags = parseTags($('edTags').value);
+  if (item) { finishAdd(item); return; }
+  saveColl(); renderColl(); refreshItem();
+});
+$('edCur').innerHTML = BUYCUR.map(c => `<option value="${c[0]}">${c[2]}</option>`).join('');
+$('edMc').innerHTML = GRADES.map(g => `<option value="${g}">${g ? gradeLabel(g) + '：' + GRADE_TIP[g] : '—'}</option>`).join('');
+$('edSc').innerHTML = [...GRADES, 'Generic', 'No Cover'].map(g => `<option value="${g}">${g ? gradeLabel(g) : '—'}</option>`).join('');
+
+/* ---------- 匯出／匯入 ---------- */
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+$('expJson').onclick = () => download(`唱片庫備份-${today()}.json`, JSON.stringify({app: 'record-shelf', v: 1, items: coll, wish, covers: Object.fromEntries([...coll, ...wish].filter(c => c.coverId && covers[c.coverId]).map(c => [c.coverId, covers[c.coverId]]))}, null, 1), 'application/json');
+$('expCsv').onclick = () => {
+  const cols = [['artist','藝人'],['title','專輯'],['formatText','格式'],['country','國家'],['year','年份'],['label','廠牌'],['catno','型號'],['barcode','條碼'],['status','入手狀態'],['tagsText','標籤'],['vinylColor','膠色'],['mediaCond','唱片品相'],['sleeveCond','封套品相'],['buyPrice','購入價格'],['buyDate','購入日期'],['buyWhere','購入地點'],['matrixMine','Matrix（我的）'],['priceLowest','Discogs 最低價'],['priceCur','幣別'],['priceAt','市價更新日'],['tracksText','曲目'],['note','備註'],['genres','類型'],['releaseId','Discogs Release ID'],['uri','Discogs 連結'],['addedAt','加入時間']];
+  const cell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  download(`唱片庫-${today()}.csv`, '﻿' + [cols.map(c => c[1]).join(','), ...coll.map(r => ({...r, tagsText: (r.tags || []).join(', '), priceLowest: r.price?.lowest ?? '', priceCur: r.price?.currency || '', priceAt: r.price?.at || '', tracksText: sideSummary(r.tracks)})).map(r => cols.map(c => cell(r[c[0]])).join(','))].join('\r\n'), 'text/csv');
+};
+/* 不靠外部程式庫，直接組出 .xlsx（其實是一個 zip 壓縮檔裡放 XML） */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const [name, text] of files) {
+    const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true);
+    h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true);
+    parts.push(h.buffer, nb, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true);
+    c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    cen.push(c.buffer, nb); off += 30 + nb.length + data.length;
+  }
+  const cs = cen.reduce((n, b) => n + b.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e.buffer], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xe = v => String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+function sheetXml(cols, rows) {
+  const cell = (v, r, c, st) => {
+    const ref = colL(c) + r;
+    if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"${st ? ` s="${st}"` : ''}><v>${v}</v></c>`;
+    if (v == null || v === '') return '';
+    return `<c r="${ref}" t="inlineStr" s="${st || 2}"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+  };
+  const head = `<row r="1">${cols.map((c, i) => cell(c[1], 1, i, 1)).join('')}</row>`;
+  const body = rows.map((r, ri) => `<row r="${ri + 2}">${cols.map((c, i) => cell(r[c[0]], ri + 2, i, 0)).join('')}</row>`).join('');
+  const last = colL(cols.length - 1) + (rows.length + 1);
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c[2] || 14}" customWidth="1"/>`).join('')}</cols><sheetData>${head}${body}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`;
+}
+function xlsx(sheets) {
+  const ns = 'http://schemas.openxmlformats.org', files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${ns}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="rId1" Type="${ns}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${ns}/officeDocument/2006/relationships"><sheets>${sheets.map((sh, i) => `<sheet name="${xe(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><definedNames>${sheets.map((sh, i) => `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xe(sh.name)}'!$A$1:$${colL(sh.cols.length - 1)}$${sh.rows.length + 1}</definedName>`).join('')}</definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${ns}/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${ns}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${ns}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${ns}/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Microsoft JhengHei"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Microsoft JhengHei"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF141312"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...sheets.map((sh, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(sh.cols, sh.rows)])];
+  return zip(files);
+}
+const numOr = v => (v !== '' && v != null && !isNaN(+v)) ? +v : (v ?? '');
+$('expXlsx').onclick = () => {
+  const collCols = [['artist','藝人',20],['title','專輯',28],['formatText','格式',22],['country','國家',10],['year','年份',8],['label','廠牌',18],['catno','型號',14],['barcode','條碼',16],['genres','類型／風格',20],
+    ['status','入手狀態',11],['tagsText','標籤',18],['vinylColor','膠色',8],['mediaG','唱片品相',14],['sleeveG','封套品相',14],['buyPrice','購入價格',12],['buyDate','購入日期',12],['buyWhere','購入地點',14],
+    ['matrixMine','Matrix（我的）',22],['priceLowest','Discogs 最低價',13],['priceCur','幣別',7],['priceAt','市價更新日',12],['tracksText','曲目',50],['note','備註',30],['sourceText','資料來源',12],['uri','連結',36],['addedAt','加入時間',18]];
+  const wishCols = [['priority','優先',7],['artist','藝人',20],['title','專輯',28],['formatText','格式',22],['country','國家',10],['year','年份',8],['label','廠牌',18],['catno','型號',14],['barcode','條碼',16],
+    ['target','預算／目標價',16],['wishNote','備註',30],['priceLowest','Discogs 最低價',13],['priceCur','幣別',7],['priceAt','市價更新日',12],['linksText','我找到的連結',40],['uri','Discogs／資料連結',36],['addedAt','加入時間',18]];
+  const row = r => ({...r, year: numOr(r.year), barcode: r.barcode ? String(r.barcode) : '', tagsText: (r.tags || []).join('、'), mediaG: gradeLabel(r.mediaCond), sleeveG: gradeLabel(r.sleeveCond),
+    priceLowest: r.price?.lowest ?? '', priceCur: r.price?.currency || '', priceAt: r.price?.at || '', tracksText: sideSummary(r.tracks),
+    sourceText: r.releaseId ? 'Discogs' : r.source === 'musicbrainz' ? 'MusicBrainz' : '手動', linksText: (r.links || []).map(l => (l.label ? l.label + ' ' : '') + l.url).join('\n')});
+  download(`唱片庫-${today()}.xlsx`, xlsx([{name: '我的收藏', cols: collCols, rows: coll.map(row)}, {name: '願望清單', cols: wishCols, rows: [...wish].sort((a, b) => (PRI[a.priority] ?? 1) - (PRI[b.priority] ?? 1)).map(row)}]));
+};
+$('impBtn').onclick = () => $('impFile').click();
+$('impFile').onchange = async () => {
+  const f = $('impFile').files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); const items = Array.isArray(d) ? d : d.items;
+    if (!Array.isArray(items)) throw 0;
+    const have = new Set(coll.map(c => c.key)); let n = 0;
+    for (const it of items) if (it && it.key && (it.releaseId || it.source) && !have.has(it.key)) { coll.push(it); n++; }
+    const haveW = new Set(wish.map(c => c.key)); let nw = 0;
+    for (const it of (Array.isArray(d.wish) ? d.wish : [])) if (it && it.key && (it.releaseId || it.source) && !haveW.has(it.key) && !have.has(it.key)) { wish.push(it); nw++; }
+    for (const [k, v] of Object.entries(d.covers || {})) if (typeof v === 'string' && v.startsWith('data:image/') && !covers[k]) { covers[k] = v; idb.put(k, v).catch(() => {}); }
+    saveColl(); renderColl(); renderWish(); toast(`匯入了收藏 ${n} 張、願望清單 ${nw} 張（重複的已略過）`);
+  } catch { toast('這個檔案不是唱片庫的備份。'); }
+  $('impFile').value = '';
+};
+
+/* ---------- 介面 ---------- */
+let toastTimer, undoFn;
+function toast(text, undo) {
+  $('toastTxt').textContent = text; undoFn = undo; $('toastUndo').hidden = !undo;
+  $('toast').style.display = 'flex'; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').style.display = 'none', undo ? 7000 : 4000);
+}
+$('toastUndo').onclick = () => { undoFn?.(); $('toast').style.display = 'none'; };
+function showTab(t) {
+  for (const v of ['S', 'C', 'W', 'T', 'D']) $('view' + v).hidden = t !== v;
+  for (const b of document.querySelectorAll('nav .nb[data-v]')) b.toggleAttribute('aria-current', b.dataset.v === t), b.dataset.v === t && b.setAttribute('aria-current', 'page');
+  if (t === 'C') renderColl();
+  if (t === 'W') renderWish();
+  if (t === 'T') { renderStats(); loadFx(false).then(renderStats); }
+  if (t === 'D') $('dStat').textContent = `目前收藏 ${coll.length} 張，願望清單 ${wish.length} 張。`;
+}
+$('vGrid').onclick = () => setView('grid'); $('vList').onclick = () => setView('list');
+$('searchForm').addEventListener('submit', doSearch);
+$('mxBtn').onclick = () => runMatrix(false); $('mxAll').onclick = () => runMatrix(true);
+for (const id of ['wq', 'wf', 'ws']) $(id).addEventListener('input', renderWish);
+for (const id of ['cq', 'cf', 'cs', 'ct', 'cg', 'cst']) $(id).addEventListener('input', renderColl);
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.d) showDetail(+b.dataset.d);
+  else if (b.dataset.a) addToColl(+b.dataset.a);
+  else if (b.dataset.e) openEdit(b.dataset.e);
+  else if (b.dataset.p) { const c = coll.find(x => x.key === b.dataset.p) || wish.find(x => x.key === b.dataset.p); if (c) updatePrices([c]); }
+  else if (b.id === 'updAll') updatePrices(coll.filter(c => c.releaseId));
+  else if (b.dataset.m) openAdd({key: b.dataset.m});
+  else if (b.dataset.wa) addToWish(+b.dataset.wa);
+  else if (b.dataset.we) editWish(b.dataset.we);
+  else if (b.dataset.own) ownWish(b.dataset.own);
+  else if (b.id === 'updWish') updatePrices(wish.filter(c => c.releaseId));
+  else if (b.dataset.wx) {
+    const i = wish.findIndex(c => c.key === b.dataset.wx); if (i < 0) return;
+    const [gone] = wish.splice(i, 1); saveColl(); renderWish(); renderResults(); if (openKey === gone.key) closePane();
+    toast(`已從願望清單刪除：${gone.artist} – ${gone.title}`, () => { wish.splice(i, 0, gone); saveColl(); renderWish(); renderResults(); });
+  }
+  else if (b.dataset.mb) mbPick(b.dataset.mb);
+  else if (b.id === 'mbGo') mbSearch($('q').value.trim());
+  else if (b.id === 'blankAdd') openAdd({prefill: blankFromQuery()});
+  else if (b.dataset.o) openItem(b.dataset.o);
+  else if (b.dataset.v) showTab(b.dataset.v);
+  else if (b.dataset.x) {
+    const i = coll.findIndex(c => c.key === b.dataset.x); if (i < 0) return;
+    const [gone] = coll.splice(i, 1); saveColl(); renderColl(); renderResults(); if (openKey === gone.key) closePane();
+    toast(`已刪除：${gone.artist} – ${gone.title}`, () => { coll.splice(i, 0, gone); saveColl(); renderColl(); renderResults(); });
+  }
+});
+$('addBtn').onclick = () => openAdd({});
+$('rTog').onclick = () => { const shut = !$('recent').classList.contains('shut'); store.set('rs.recentShut', shut); $('recent').classList.toggle('shut', shut); $('rTog').setAttribute('aria-expanded', !shut); };
+$('stats').addEventListener('click', e => { const tr = e.target.closest('tr[data-o]'); if (tr) openItem(tr.dataset.o); });
+const THEMES = [['', '外觀：跟隨系統'], ['light', '外觀：淺色'], ['dark', '外觀：深色']];
+function applyTheme(t) { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; $('themeTxt').textContent = THEMES.find(x => x[0] === t)[1]; }
+let theme = store.get('rs.theme', ''); applyTheme(theme);
+function applyAcc(a) { if (a && a !== 'orange') document.documentElement.dataset.accent = a; else delete document.documentElement.dataset.accent; for (const b of document.querySelectorAll('.accs button')) b.setAttribute('aria-pressed', b.dataset.acc === a); }
+applyAcc(store.get('rs.accent', 'blue'));
+document.querySelector('.accs').addEventListener('click', e => { const b = e.target.closest('[data-acc]'); if (b) { store.set('rs.accent', b.dataset.acc); applyAcc(b.dataset.acc); } });
+$('themeBtn').onclick = () => { theme = THEMES[(THEMES.findIndex(x => x[0] === theme) + 1) % 3][0]; store.set('rs.theme', theme); applyTheme(theme); };
+function setTile(v, save) { v = [130, 170, 230].reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a); document.documentElement.style.setProperty('--tile', v + 'px'); for (const b of document.querySelectorAll('.tsz button')) b.setAttribute('aria-pressed', +b.dataset.ts === v); if (save) store.set('rs.tile', v); }
+setTile(store.get('rs.tile', 170));
+for (const b of document.querySelectorAll('.tsz button')) b.addEventListener('click', () => setTile(+b.dataset.ts, true));
+$('rPrev').onclick = () => $('strip').scrollBy({left: -$('strip').clientWidth * .8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+$('rNext').onclick = () => $('strip').scrollBy({left: $('strip').clientWidth * .8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+$('strip').addEventListener('keydown', e => { if (e.key === 'ArrowRight') $('rNext').click(); if (e.key === 'ArrowLeft') $('rPrev').click(); });
+for (const b of document.querySelectorAll('.fxBtn')) b.onclick = () => setTwd(!twdOn);
+$('setBtn').onclick = () => { $('tok').value = token; $('cur').value = cur; spShow(); $('setDlg').showModal(); };
+/* ---------- Spotify：授權在網頁版完成，代碼貼回這裡；token 只存在這台電腦 ---------- */
+const SP_ID = 'ffcafe7171994452ad1da6c43c6f1c16', SP_REDIR = 'https://kokolotsai.github.io/records/';
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const spAuth = () => store.get('rs.sp', null);
+function spShow() { const a = spAuth(); $('spState').textContent = a ? '✓ 已連接 Spotify：曲目旁的 ▶ 會自動判斷 Spotify 有沒有這首。' : '尚未連接。未連接時，▶ 會開 Spotify 搜尋，YT 開 YouTube Music。'; $('spOff').hidden = !a; $('spStep2').hidden = !store.get('rs.spPkce', null); }
+$('spGo').onclick = async () => {
+  const ver = b64u(crypto.getRandomValues(new Uint8Array(48))), st = 'desk-' + b64u(crypto.getRandomValues(new Uint8Array(12)));
+  const ch = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
+  store.set('rs.spPkce', {ver, st}); spShow();
+  window.open('https://accounts.spotify.com/authorize?' + new URLSearchParams({response_type: 'code', client_id: SP_ID, redirect_uri: SP_REDIR, code_challenge_method: 'S256', code_challenge: ch, state: st}), '_blank');
+};
+$('spOff').onclick = () => { localStorage.removeItem('rs.sp'); localStorage.removeItem('rs.spcache'); spShow(); for (const a of document.querySelectorAll('a.pl[data-sp]')) a.classList.remove('sp-ok', 'sp-no'); };
+async function spToken(form) {
+  const r = await fetch('https://accounts.spotify.com/api/token', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams(form)});
+  if (!r.ok) throw new Error('Spotify 回應 ' + r.status);
+  const j = await r.json(), old = spAuth() || {}, a = {at: j.access_token, rt: j.refresh_token || old.rt, exp: Date.now() + (j.expires_in - 60) * 1000};
+  store.set('rs.sp', a); return a;
+}
+$('spDone').onclick = async () => {
+  let code = $('spCode').value.trim(); const pk = store.get('rs.spPkce', null);
+  try { const u = new URL(code); code = u.searchParams.get('code') || code; } catch {}
+  if (!pk || !code) { $('spState').textContent = '請先按「連接 Spotify」，再貼上代碼。'; return; }
+  try { await spToken({grant_type: 'authorization_code', code, redirect_uri: SP_REDIR, client_id: SP_ID, code_verifier: pk.ver}); localStorage.removeItem('rs.spPkce'); $('spCode').value = ''; spShow(); spResolveAll(); }
+  catch (e) { $('spState').textContent = '連接失敗（' + e.message + '）。代碼只能用一次、幾分鐘內有效，請重新按「連接 Spotify」。'; }
+};
+async function spAccess() {
+  const a = spAuth(); if (!a) return null; if (Date.now() < a.exp) return a.at;
+  try { return (await spToken({grant_type: 'refresh_token', refresh_token: a.rt, client_id: SP_ID})).at; } catch { localStorage.removeItem('rs.sp'); return null; }
+}
+const spN = x => String(x || '').toLowerCase().normalize('NFKC').replace(/\s*[\(\[（【].*?[\)\]）】]\s*/g, ' ').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]/gu, '');
+async function spSearch(type, a, t) {
+  const key = type + '|' + a + '|' + t, cache = store.get('rs.spcache', {}); if (key in cache) return cache[key];
+  const tok = await spAccess(); if (!tok) return undefined;
+  const run = async q => { const r = await fetch('https://api.spotify.com/v1/search?' + new URLSearchParams({q, type, limit: 5}), {headers: {Authorization: 'Bearer ' + tok}}); if (!r.ok) return null; return ((await r.json())[type + 's'] || {}).items || []; };
+  const want = spN(t); let hit = null;
+  for (const q of [`${type}:"${t}" artist:"${a}"`, `${a} ${t}`]) {
+    const items = await run(q); if (items === null) return undefined;
+    hit = items.find(i => { const n = spN(i.name); return n && want && (n === want || n.includes(want) || want.includes(n)); }); if (hit) break;
+  }
+  const url = hit ? hit.external_urls.spotify : ''; cache[key] = url; const ks = Object.keys(cache); if (ks.length > 2000) delete cache[ks[0]]; store.set('rs.spcache', cache); return url;
+}
+let spBusy = false;
+async function spResolveAll() {
+  if (spBusy || !spAuth()) return; spBusy = true;
+  try {
+    for (;;) {
+      const el = document.querySelector('a.pl[data-sp]:not(.sp-ok):not(.sp-no):not(.sp-x)'); if (!el) break;
+      const {a, t} = JSON.parse(el.dataset.q); let url;
+      try { url = await spSearch(el.dataset.sp, a, t); } catch { url = undefined; }
+      if (url === undefined) { el.classList.add('sp-x'); if (!spAuth()) break; continue; }
+      for (const x of document.querySelectorAll('a.pl[data-sp="' + el.dataset.sp + '"]')) if (x.dataset.q === el.dataset.q) {
+        if (url) { x.href = url; x.classList.add('sp-ok'); x.title = '在 Spotify 播放'; } else { x.href = ytm(a + ' ' + t); x.classList.add('sp-no'); x.textContent = 'YT'; x.title = 'Spotify 找不到，改開 YouTube Music'; }
+      }
+    }
+  } finally { spBusy = false; }
+}
+new MutationObserver(() => { if (spAuth() && document.querySelector('a.pl[data-sp]:not(.sp-ok):not(.sp-no):not(.sp-x)')) setTimeout(spResolveAll, 50); }).observe(document.body, {childList: true, subtree: true});
+$('setDlg').addEventListener('close', () => {
+  if ($('setDlg').returnValue !== 'save') return;
+  token = $('tok').value.trim(); store.set(K.tok, token);
+  cur = $('cur').value; store.set(K.cur, cur);
+  toast(token ? 'Token 已儲存' : 'Token 已清除');
+});
+saveColl(); setView(viewMode === 'list' ? 'list' : 'grid');
+if (twdOn) setTwd(true, true);
+idb.all().then(all => { Object.assign(covers, all); if (!$('viewC').hidden) renderColl(); refreshItem(); }).catch(() => {});
+$('q').focus();
+/* ---------- Google 雲端同步（雲端硬碟裡只有這個工具看得到的 App 資料夾） ---------- */
+const GCID_DEFAULT='397274083466-2na6dqje3g61nc5fmo2gpb5mhm22f39p.apps.googleusercontent.com';
+const GSync=(()=>{
+  const FILE='record-sync.json',SCOPE='https://www.googleapis.com/auth/drive.appdata';
+  let S=null,fileId=null,busy=false;
+  const cid=()=>S.get('gcid','')||GCID_DEFAULT;
+  function loadGis(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+    return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('無法載入 Google 登入元件，請檢查網路'));document.head.append(s)})}
+  function token(){const t=S.get('gtok',null);return t&&Date.now()<t.exp?t.at:null}
+  async function login(){
+    if(!cid())throw new Error('請先在設定貼上 Google Client ID');
+    await loadGis();
+    return new Promise((ok,no)=>{
+      const c=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:SCOPE,prompt:S.get('gok',false)?'':'consent',
+        callback:r=>{if(r.error)return no(new Error('Google 登入失敗（'+r.error+'）'));S.set('gtok',{at:r.access_token,exp:Date.now()+((+r.expires_in||3600)-120)*1000});S.set('gok',true);ok(r.access_token)},
+        error_callback:e=>no(new Error(e&&e.type==='popup_closed'?'登入視窗被關掉了，請再按一次同步':'Google 登入視窗被瀏覽器擋住，請允許彈出視窗後再按一次'))});
+      c.requestAccessToken();
+    });
+  }
+  async function api(url,opt={}){
+    const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+token()}});
+    if(r.status===401||r.status===403&&/insufficient/i.test(await r.clone().text())){S.set('gtok',null);throw new Error('AUTH')}
+    if(!r.ok)throw new Error('Google 雲端回應錯誤（'+r.status+'）');return r;
+  }
+  async function findFile(){if(fileId)return fileId;
+    const j=await(await api('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent(`name='${FILE}'`))).json();
+    return fileId=(j.files&&j.files[0]&&j.files[0].id)||null}
+  async function read(){const id=await findFile();if(!id)return{};try{return await(await api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json()}catch(e){if(e.message==='AUTH')throw e;return{}}}
+  async function write(o){const body=JSON.stringify(o),id=await findFile();
+    if(id){await api(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});return}
+    const b='rs'+Date.now(),meta=JSON.stringify({name:FILE,parents:['appDataFolder']});
+    const r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
+      body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});
+    fileId=(await r.json()).id}
+  // interactive=true 才會跳 Google 登入視窗（要在使用者按鍵時呼叫）
+  async function run(interactive,merge){
+    if(busy)return{busy:true};busy=true;
+    try{
+      for(let n=0;n<2;n++){
+        if(!token()){if(!interactive)return{skipped:true};await login()}
+        try{const remote=await read(),out=await merge(remote);if(out)await write(out);const t=new Date().toLocaleString('sv-SE');S.set('glast',t);return{ok:true,at:t}}
+        catch(e){if(e.message!=='AUTH')throw e;fileId=null}
+      }
+      throw new Error('Google 授權失效，請再按一次同步');
+    }finally{busy=false}
+  }
+  return{init(get,set){S={get,set}},run,ready:()=>!!cid()&&S.get('gok',false),hasToken:()=>!!token(),cid,
+    signOut(){const t=token();S.set('gtok',null);S.set('gok',false);fileId=null;try{if(t&&window.google)google.accounts.oauth2.revoke(t,()=>{})}catch{}},
+    last:()=>S.get('glast','')};
+})();
+const pkeyOf=x=>x.uid||[x.id,x.to,x.at].join('|');
+GSync.init((k, d) => store.get('rs.' + k, d), (k, v) => store.set('rs.' + k, v));
+async function deskMerge(remote, withImport) {
+  const done = new Set(Array.isArray(remote.done) ? remote.done : []);
+  if (withImport) {
+    const todo = ((remote.phone || {}).pending || []).filter(x => x && Number.isInteger(x.id) && (x.to === 'C' || x.to === 'W') && !done.has(pkeyOf(x)));
+    if (todo.length && !scanBusy) {
+      gsShow(`從手機收進 ${todo.length} 張…`);
+      const res = await importScanItems(todo, true, x => done.add(pkeyOf(x)));
+      toast(`從手機加入：收藏 ${res.C} 張、願望清單 ${res.W} 張${res.skip ? `，略過 ${res.skip} 張（下次同步會再問）` : ''}${res.fail.length ? `，${res.fail.length} 張查不到` : ''}`);
+    }
+  }
+  return {...remote, v: 1, desk: JSON.parse(phoneData()), done: [...done].slice(-1000)};
+}
+function gsShow(t, err) {
+  const last = GSync.last();
+  $('gsTxt').textContent = err ? (location.protocol === 'file:' ? '雲端同步：請用網址版' : '雲端同步：出錯了') : t || (!GSync.cid() ? '雲端同步：未設定' : !GSync.ready() ? '雲端同步：按此連接' : last ? '已同步 ' + last.slice(5, 16) : '雲端同步');
+  $('gsBtn').style.color = err ? '#ff8a80' : '';
+  if ($('gsMsg')) { $('gsMsg').textContent = err ? t : last ? `上次同步：${last}` : ''; $('gsMsg').style.color = err ? '#e03131' : ''; }
+  if ($('gsCid') && document.activeElement !== $('gsCid')) $('gsCid').value = store.get('rs.gcid', '') || GCID_DEFAULT;
+}
+const DESK_URL = 'https://kokolotsai.github.io/records/desk.html';
+async function deskSync(interactive, withImport = true) {
+  if (location.protocol === 'file:') { if (interactive) { showTab('D'); gsShow('本機檔案版無法登入 Google，請改用網址版：' + DESK_URL, true); } return; }
+  if (!GSync.cid()) { if (interactive) { showTab('D'); $('gsCid').focus(); gsShow('請先貼上 Google Client ID', true); } return; }
+  try {
+    if (interactive) gsShow('同步中…');
+    const r = await GSync.run(interactive, remote => deskMerge(remote, withImport));
+    if (r.ok) { renderColl(); renderWish(); }
+    gsShow(r.skipped && interactive === false && GSync.ready() ? '雲端同步：按此登入' : '');
+  } catch (e) { gsShow(e.message, true); }
+}
+let gsTimer = 0;
+const gsSoon = () => { if (!GSync.hasToken()) return; clearTimeout(gsTimer); gsTimer = setTimeout(() => deskSync(false, false), 4000); };
+{ const orig = saveColl; saveColl = function () { orig.apply(this, arguments); gsSoon(); }; }
+$('gsBtn').onclick = () => deskSync(true);
+$('gsGo').onclick = () => { const v = $('gsCid').value.trim(); if (v !== (store.get('rs.gcid', '') || GCID_DEFAULT)) { store.set('rs.gcid', v); GSync.signOut(); } deskSync(true); };
+$('gsCid').onchange = () => { store.set('rs.gcid', $('gsCid').value.trim()); GSync.signOut(); gsShow(); };
+$('gsOff').onclick = () => { GSync.signOut(); gsShow(); };
+gsShow(); if (location.protocol === 'file:') $('gsTxt').textContent = '雲端同步：請用網址版';
+if (GSync.hasToken()) deskSync(false);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && GSync.hasToken()) deskSync(false); });
+}
+</script>
+</body>
+</html>
