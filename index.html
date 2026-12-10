@@ -46,7 +46,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .dlg{padding:18px}
 .dlg h2{margin:0 0 4px;font-size:18px}
 .dlg h3{font-size:14px;color:var(--mute);margin:16px 0 6px}
-.dlg .close{position:sticky;top:0;float:right;margin:-6px -6px 0 0}
+.nav{position:sticky;top:0;z-index:2;display:flex;align-items:center;margin:-18px -18px 8px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.nav .back{border:none;background:none;padding:6px 8px;color:var(--acc);font-weight:600}
+.nav .x{margin-left:auto;width:36px;height:36px;padding:0;border-radius:50%;border:none;background:var(--line);font-size:16px;line-height:36px}
 .hero{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--line);margin:8px 0}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
 .kv dt{color:var(--mute)}.kv dd{margin:0}
@@ -117,7 +119,7 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
 </form></dialog>
 
 <dialog id="penDlg"><div class="dlg">
-  <button class="close" type="button" onclick="this.closest('dialog').close()">關閉</button>
+  <div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll()">✕</button></div>
   <h2>同步到電腦</h2>
   <p class="small">這些是在手機上加入、電腦版還沒有的唱片。傳到電腦版「匯出與匯入 → 匯入手機掃碼清單」，匯入時會帶入你填的狀況，收藏的每張都會再開「編輯狀況」讓你確認。</p>
   <ul id="penList"></ul>
@@ -132,7 +134,7 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
   </div>
 </div></dialog>
 <dialog id="myDlg"><div class="dlg">
-  <button class="close" type="button" onclick="this.closest('dialog').close()">關閉</button>
+  <div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll()">✕</button></div>
   <h2>我的收藏</h2><div class="small" id="myInfo"></div>
   <div id="mySync" class="own" style="cursor:default;align-items:center;justify-content:space-between" hidden><div><div class="t" id="mySyncT"></div><div class="s">在手機加入的唱片，傳到電腦版才會存進電腦的唱片庫。</div></div><button type="button" class="pri" id="mySyncB" style="flex:none">傳到電腦</button></div>
   <div class="links" style="margin:8px 0 0" id="myTabs"><button type="button" data-f="">全部</button><button type="button" data-f="c">收藏</button><button type="button" data-f="w">願望清單</button></div>
@@ -171,6 +173,9 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
+function fixNav(d){const b=d&&d.querySelector('.nav .back');if(b)b.hidden=![...document.querySelectorAll('dialog[open]')].some(x=>x!==d)}
+function closeAll(){for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close()}
+{const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){sm.call(this);fixNav(this)}}
 const LS={get:(k,d)=>{try{const v=localStorage.getItem('scan.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>localStorage.setItem('scan.'+k,JSON.stringify(v))};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const status=(t,err)=>{const e=$('#status');e.textContent=t||'';e.className=err?'err':''};
@@ -327,7 +332,7 @@ function openOwn(k){
   const i=myItems().find(x=>x.k===k);if(!i)return;
   const row=(h,v)=>v?`<dt>${h}</dt><dd>${esc(v)}</dd>`:'';
   const back=$('#myDlg').open||$('#relDlg').open;
-  $('#ownBody').innerHTML=`<button class="close" type="button" onclick="this.closest('dialog').close()">${back?'‹ 返回':'關閉'}</button>
+  $('#ownBody').innerHTML=`<div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll()">✕</button></div>
     <h2>${esc(i.t)}</h2><div class="small">${esc(i.a)}${i.w?'・願望清單':''}</div>
     ${i.img?`<img class="hero" src="${esc(i.img)}" alt="">`:''}
     <dl class="kv">${row('格式',i.f||i.fm)}${row('發行',[i.c,i.y].filter(Boolean).join('・'))}${row('廠牌',[i.lb,i.cat].filter(Boolean).join(' – '))}${row('條碼',i.bc)}
@@ -336,7 +341,7 @@ function openOwn(k){
     ${(i.mxd||[]).length?`<h3>Discogs 上的 Matrix</h3><ul class="mxl">${i.mxd.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}
     ${i.p?`<p class="small">在手機加入，還沒傳到電腦版。</p><div class="links"><button type="button" class="pri" data-ped="${i.pi}">編輯狀況</button><button type="button" data-pdel="${i.pi}">從手機移除</button></div>`:''}
     ${i.id?`<div class="links"><button type="button"${i.p?'':' class="pri"'} data-rel="${i.id}">查這一版的市價</button><a href="https://www.discogs.com/release/${i.id}" target="_blank" rel="noopener">在 Discogs 開啟</a></div>`:''}`;
-  if(!$('#ownDlg').open)$('#ownDlg').showModal();
+  if(!$('#ownDlg').open)$('#ownDlg').showModal();else fixNav($('#ownDlg'));
 }
 document.addEventListener('click',e=>{
   const c=e.target.closest('.own[data-k]');if(c){openOwn(c.dataset.k);return}
@@ -423,7 +428,7 @@ async function openRelease(id){
     const mx=mxVals(rel);
     const tr=(rel.tracklist||[]).filter(t=>t.type_!=='heading'||t.title);
     const q=mxQuery;
-    body.innerHTML=`<button class="close" type="button" onclick="this.closest('dialog').close()">${$('#ownDlg').open||$('#myDlg').open?'‹ 返回':'關閉'}</button>
+    body.innerHTML=`<div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll()">✕</button></div>
       <h2>${esc(rel.title)}</h2><div class="small">${esc(artist)}</div>
       ${img?`<img class="hero" src="${esc(img.uri)}" alt="">`:''}
       ${ownSection(rel)}
@@ -439,7 +444,7 @@ async function openRelease(id){
       ${tr.length?`<h3>曲目</h3><ul class="trk">${tr.map(t=>t.type_==='heading'?`<li><b>${esc(t.title)}</b></li>`:`<li><span class="pos">${esc(t.position)}</span><span>${esc(t.title)}</span><span class="dur">${esc(t.duration)}</span></li>`).join('')}</ul>`:''}
       <div class="links"><a href="https://www.discogs.com/release/${id}" target="_blank" rel="noopener">在 Discogs 開啟</a><a href="https://www.discogs.com/sell/release/${id}" target="_blank" rel="noopener">看市集在賣的</a></div>`;
     curRel={id,info:{a:artist,t:rel.title,m:rel.master_id||null,y:rel.year||'',c:rel.country||'',f:fmt,fm:(rel.formats||[])[0]?.name||'',lb:(rel.labels||[]).map(l=>l.name).join(' / '),cat:(rel.labels||[]).map(l=>l.catno).join(' / '),mxd:mx.map(v=>v.replace(/ \(.*\)$/,''))},title:artist+' – '+rel.title,thumb:(rel.images||[])[0]?.uri150||results.find(it=>it.r.id===id)?.r.thumb||'',vinyl:(rel.formats||[]).some(f=>/vinyl/i.test(f.name)),bc:$('#code').value.replace(/\D/g,''),mx:mxQuery&&mxMatch(mxQuery,mx.map(v=>v.replace(/ \(.*\)$/,'')))?mxQuery:''};
-    markAdd();
+    markAdd();fixNav($("#relDlg"));
   }catch(e){body.innerHTML=`<p style="color:#e03131">${esc(e.message)}</p><button type="button" onclick="this.closest('dialog').close()">關閉</button>`}
 }
 $('#relDlg').addEventListener('click',e=>{
