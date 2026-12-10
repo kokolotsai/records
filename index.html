@@ -376,15 +376,17 @@ function openOwn(k){
     <h2>${esc(i.t)}</h2><div class="small">${esc(i.a)}${i.w?'・願望清單':''}</div>
     ${i.img?`<img class="hero" src="${esc(i.img)}" alt="">`:''}
     <dl class="kv">${row('格式',i.f||i.fm)}${row('發行',[i.c,i.y].filter(Boolean).join('・'))}${row('廠牌',[i.lb,i.cat].filter(Boolean).join(' – '))}${row('條碼',i.bc)}
-    ${row('入手狀態',i.st)}${row('唱片品相',i.mc&&gl(i.mc))}${row('封套品相',i.sc&&gl(i.sc))}${row('膠色',i.vc)}${row('標籤',(i.tg||[]).join('、'))}
+    ${i.id&&LS.get('token','')?`<dt>市價</dt><dd class="p" id="ownPrice"><span class="small">讀取中…</span></dd>`:''}${row('入手狀態',i.st)}${row('唱片品相',i.mc&&gl(i.mc))}${row('封套品相',i.sc&&gl(i.sc))}${row('膠色',i.vc)}${row('標籤',(i.tg||[]).join('、'))}
     ${row('購入',[i.bp,i.bd,i.bw].filter(Boolean).join('，'))}${row('想入手',i.pr)}${row('目標價格',i.tp)}${row('Matrix（我的）',i.mx)}${row('備註',i.n)}</dl>
     ${(i.mxd||[]).length?`<h3>Discogs 上的 Matrix</h3><ul class="mxl">${i.mxd.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:''}
     ${i.p?`<p class="small">在手機加入，還沒傳到電腦版。</p><div class="links"><button type="button" class="pri" data-ped="${i.pi}">編輯狀況</button><button type="button" data-pdel="${i.pi}">從手機移除</button></div>`:''}
     ${i.id?`<div id="ownTrk"><h3>曲目</h3><p class="small">讀取中…</p></div>`:''}
-    ${i.id?`<div class="links"><button type="button" data-rel="${i.id}">查這一版的市價</button><a href="https://www.discogs.com/release/${i.id}" target="_blank" rel="noopener">在 Discogs 開啟</a></div>`:''}`;
+    ${i.id?`<div class="links"><a href="https://www.discogs.com/release/${i.id}" target="_blank" rel="noopener">在 Discogs 開啟</a><a href="https://www.discogs.com/sell/release/${i.id}" target="_blank" rel="noopener">看市集在賣的</a></div>`:''}`;
   if(!$('#ownDlg').open)$('#ownDlg').showModal();else fixNav($('#ownDlg'));
   if(i.id&&!LS.get('token','')){$('#ownTrk').innerHTML='<h3>曲目</h3><p class="small">在「設定」貼上 Discogs token 後才能讀取曲目。</p>'}
-  else if(i.id){const k=i.k;getRelease(i.id).then(rel=>{const box=$('#ownTrk');if(!box||!$('#ownDlg').open||$('#ownBody').dataset.k!==k)return;
+  else if(i.id){const k=i.k;
+    (async()=>{let st=null;try{if(LS.get('twd',true))await loadFx();st=await getStats(i.id)}catch{}const el=$('#ownPrice');if(el&&$('#ownBody').dataset.k===k)el.innerHTML=priceHtml(st)})();
+    getRelease(i.id).then(rel=>{const box=$('#ownTrk');if(!box||!$('#ownDlg').open||$('#ownBody').dataset.k!==k)return;
     const artist=(rel&&rel.artists||[]).map(a=>a.name.replace(/ \(\d+\)$/,'')).join(', ')||i.a;
     box.innerHTML=rel?trackHtml(rel,artist)||'<p class="small">Discogs 沒有曲目資料。</p>':'<p class="small">找不到這一版的資料。</p>';spResolve(box)})
    .catch(e=>{const box=$('#ownTrk');if(box)box.innerHTML='<h3>曲目</h3><p class="small">讀不到曲目：'+esc(e.message)+'</p>'})}
