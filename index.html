@@ -659,7 +659,7 @@ const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-')
 function spAuth(){return LS.get('sp',null)}
 function spShow(){
   const a=spAuth();$('#spState').textContent=a?'✓ 已連接 Spotify':'尚未連接';$('#spState').style.color=a?'var(--ok)':'';
-  $('#spId').value=LS.get('spId','');$('#spUri').textContent=SP_REDIR;$('#spOff').hidden=!a;
+  $('#spId').value=LS.get('spId','ffcafe7171994452ad1da6c43c6f1c16');$('#spUri').textContent=SP_REDIR;$('#spOff').hidden=!a;
 }
 $('#spConn').addEventListener('click',async()=>{
   const id=$('#spId').value.trim();if(!/^[0-9a-f]{32}$/i.test(id)){$('#spState').textContent='Client ID 應該是 32 個英數字，請再確認。';$('#spState').style.color='#e03131';return}
@@ -679,7 +679,7 @@ async function spToken(form){
 async function spAccess(){
   let a=spAuth();if(!a)return null;
   if(Date.now()<a.exp)return a.at;
-  try{a=await spToken({grant_type:'refresh_token',refresh_token:a.rt,client_id:LS.get('spId','')});return a.at}
+  try{a=await spToken({grant_type:'refresh_token',refresh_token:a.rt,client_id:LS.get('spId','ffcafe7171994452ad1da6c43c6f1c16')});return a.at}
   catch{localStorage.removeItem('scan.sp');return null}
 }
 (async()=>{ // 從 Spotify 登入頁回來
@@ -687,7 +687,7 @@ async function spAccess(){
   if(!code&&!err)return;
   const pk=LS.get('spPkce',null);history.replaceState(null,'',SP_REDIR);localStorage.removeItem('scan.spPkce');
   if(err||!pk||pk.st!==st){status('Spotify 沒有完成連接'+(err?'（'+err+'）':''),true);return}
-  try{await spToken({grant_type:'authorization_code',code,redirect_uri:SP_REDIR,client_id:LS.get('spId',''),code_verifier:pk.ver});status('已連接 Spotify ✓')}
+  try{await spToken({grant_type:'authorization_code',code,redirect_uri:SP_REDIR,client_id:LS.get('spId','ffcafe7171994452ad1da6c43c6f1c16'),code_verifier:pk.ver});status('已連接 Spotify ✓')}
   catch(e){status('Spotify 連接失敗，請確認 Redirect URI 是否填 '+SP_REDIR,true)}
 })();
 const spN=x=>String(x||'').toLowerCase().normalize('NFKC').replace(/\s*[\(\[（【].*?[\)\]）】]\s*/g,' ').replace(/\s+-\s+.*$/,'').replace(/[^\p{L}\p{N}]/gu,'');
