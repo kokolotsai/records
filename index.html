@@ -119,7 +119,7 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
 </form></dialog>
 
 <dialog id="penDlg"><div class="dlg">
-  <div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll()">✕</button></div>
+  <div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll(this)">✕</button></div>
   <h2>同步到電腦</h2>
   <p class="small">這些是在手機上加入、電腦版還沒有的唱片。傳到電腦版「匯出與匯入 → 匯入手機掃碼清單」，匯入時會帶入你填的狀況，收藏的每張都會再開「編輯狀況」讓你確認。</p>
   <ul id="penList"></ul>
@@ -134,7 +134,7 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
   </div>
 </div></dialog>
 <dialog id="myDlg"><div class="dlg">
-  <div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll()">✕</button></div>
+  <div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll(this)">✕</button></div>
   <h2>我的收藏</h2><div class="small" id="myInfo"></div>
   <div id="mySync" class="own" style="cursor:default;align-items:center;justify-content:space-between" hidden><div><div class="t" id="mySyncT"></div><div class="s">在手機加入的唱片，傳到電腦版才會存進電腦的唱片庫。</div></div><button type="button" class="pri" id="mySyncB" style="flex:none">傳到電腦</button></div>
   <div class="links" style="margin:8px 0 0" id="myTabs"><button type="button" data-f="">全部</button><button type="button" data-f="c">收藏</button><button type="button" data-f="w">願望清單</button></div>
@@ -174,7 +174,11 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
 'use strict';
 const $=s=>document.querySelector(s);
 function fixNav(d){const b=d&&d.querySelector('.nav .back');if(b)b.hidden=![...document.querySelectorAll('dialog[open]')].some(x=>x!==d)}
-function closeAll(){for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close()}
+function closeAll(btn){ // ✕：在我的收藏之上的視窗→回到我的收藏；我的收藏本身或其他→全部關閉
+  const open=[...document.querySelectorAll('dialog[open]')],me=btn&&btn.closest('dialog'),my=$('#myDlg'),i=open.indexOf(my);
+  const list=i>=0&&me!==my?open.slice(i+1):open;
+  for(const d of list.reverse())d.close();
+}
 {const sm=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){sm.call(this);fixNav(this)}}
 const LS={get:(k,d)=>{try{const v=localStorage.getItem('scan.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set:(k,v)=>localStorage.setItem('scan.'+k,JSON.stringify(v))};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -332,7 +336,7 @@ function openOwn(k){
   const i=myItems().find(x=>x.k===k);if(!i)return;
   const row=(h,v)=>v?`<dt>${h}</dt><dd>${esc(v)}</dd>`:'';
   const back=$('#myDlg').open||$('#relDlg').open;
-  $('#ownBody').innerHTML=`<div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll()">✕</button></div>
+  $('#ownBody').innerHTML=`<div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll(this)">✕</button></div>
     <h2>${esc(i.t)}</h2><div class="small">${esc(i.a)}${i.w?'・願望清單':''}</div>
     ${i.img?`<img class="hero" src="${esc(i.img)}" alt="">`:''}
     <dl class="kv">${row('格式',i.f||i.fm)}${row('發行',[i.c,i.y].filter(Boolean).join('・'))}${row('廠牌',[i.lb,i.cat].filter(Boolean).join(' – '))}${row('條碼',i.bc)}
@@ -428,7 +432,7 @@ async function openRelease(id){
     const mx=mxVals(rel);
     const tr=(rel.tracklist||[]).filter(t=>t.type_!=='heading'||t.title);
     const q=mxQuery;
-    body.innerHTML=`<div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll()">✕</button></div>
+    body.innerHTML=`<div class="nav"><button class="back" type="button" onclick="this.closest('dialog').close()">‹ 返回</button><button class="x" type="button" aria-label="關閉" title="關閉" onclick="closeAll(this)">✕</button></div>
       <h2>${esc(rel.title)}</h2><div class="small">${esc(artist)}</div>
       ${img?`<img class="hero" src="${esc(img.uri)}" alt="">`:''}
       ${ownSection(rel)}
