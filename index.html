@@ -214,6 +214,7 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
 #lensPrev{display:flex;gap:10px;align-items:center;margin-top:10px}#lensPrev[hidden]{display:none!important}
 #lensImg{width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none}#lensPrev button{flex:1}
 #lensBtn.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
+.recsep{height:1px;background:var(--line);margin:16px 0 4px}
 </style>
 </head>
 <body>
@@ -897,7 +898,7 @@ function renderColl(){
   let list=all.filter(i=>(!CF.fmt||fmtOf(i)===CF.fmt)&&(!CF.g||genresOf(i).includes(CF.g))&&(!CF.st||(CF.st==='未填'?!i.st:i.st===CF.st))&&(!CF.tag||(i.tg||[]).includes(CF.tag))&&qHit(i,q));
   list=sortList(list,VS.sort);
   const shut=LS.get('recentShut',false);
-  $('#cRecent').innerHTML=all.length>=3&&!q&&!CF.fmt&&!fset?`<div class="sec" style="margin-bottom:${shut?0:8}px">最近加入<button type="button" class="rtg${shut?' shut':''}" id="recT" aria-label="${shut?'展開':'收起'}"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></button></div>${shut?'':`<div class="recent">${all.slice(0,12).map(i=>tileHtml(i,false)).join('')}</div>`}<div style="height:6px"></div>`:'';
+  $('#cRecent').innerHTML=all.length>=3&&!q&&!CF.fmt&&!fset?`<div class="sec" style="margin-bottom:${shut?0:8}px">最近加入<button type="button" class="rtg${shut?' shut':''}" id="recT" aria-label="${shut?'展開':'收起'}"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></button></div>${shut?'':`<div class="recent">${all.slice(0,12).map(i=>tileHtml(i,false)).join('')}</div>`}<div class="recsep"></div>`:'';
   $('#cList').innerHTML=!all.length?`<div class="empty"><b>手機上還沒有收藏</b>到電腦版唱片庫「匯出與匯入 → 傳收藏到手機」，再到這裡匯入；<br>或按下方的掃描鍵，直接掃條碼加入。<div class="links" style="justify-content:center"><button type="button" class="pri" onclick="openImport()">從電腦版匯入</button></div></div>`
     :list.length?listHtml(list,true):'<div class="empty">沒有符合條件的唱片。</div>';
   $('#cSync').hidden=!pend().length;
