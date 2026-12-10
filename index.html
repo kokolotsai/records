@@ -840,7 +840,25 @@ const genresOf=i=>String(i.g||'').split(/\s*,\s*/).filter(Boolean);
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.codePointAt(0))%360;return h};
 const iniOf=i=>esc(String(i.t||i.a||'?').replace(/^the\s+/i,'').trim().slice(0,1).toUpperCase());
 function cover(i){const src=i.im||i.img;return `<div class="cvr" style="background:hsl(${hue(i.t+i.a)} 32% 40%)"><span class="ini">${iniOf(i)}</span>${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">`:''}${i.p?'<span class="bd">待同步</span>':''}${i.w&&i.pr?`<span class="bd pr">${esc(i.pr)}</span>`:''}</div>`}
-function priceOf(i){return i.pl!=null&&i.pc?{v:+i.pl,c:i.pc}:null}
+const PC=LS.get('pcache',{});
+function priceOf(i){if(i.pl!=null&&i.pl!==''&&i.pc)return{v:+i.pl,c:i.pc};const x=i.id&&PC[i.id];return x&&x.v!=null?{v:x.v,c:x.c}:null}
+// 電腦版沒帶市價的，用手機的 Discogs token 補查（每秒約 1 張，結果存 1 天）
+const pq=[];let pRun=false,pTimer=0;
+function queuePrices(list){
+  if(!LS.get('token',''))return;
+  for(const i of list){const x=i.id&&PC[i.id];if(i.id&&!priceOf(i)&&!(x&&Date.now()-x.t<864e5)&&!pq.includes(i.id))pq.push(i.id)}
+  runPQ();
+}
+async function runPQ(){
+  if(pRun)return;pRun=true;
+  while(pq.length){const id=pq.shift();let st;
+    try{st=await getStats(id)}catch{pq.length=0;break}
+    PC[id]={v:st&&st.lowest_price?st.lowest_price.value:null,c:st&&st.lowest_price?st.lowest_price.currency:'',t:Date.now()};
+    try{LS.set('pcache',PC)}catch{}
+    clearTimeout(pTimer);pTimer=setTimeout(()=>{if(tab!=='S'&&!document.querySelector('dialog[open]'))renderTab()},1200);
+  }
+  pRun=false;
+}
 function priceShort(i){const p=priceOf(i);if(!p)return '';if(LS.get('twd',true)&&fx&&fx[p.c]&&fx.TWD)return 'NT$'+Math.round(p.v/fx[p.c]*fx.TWD).toLocaleString();return money(p.v,p.c)}
 const BUYSYM=[['NT$','TWD'],['US$','USD'],['HK$','HKD'],['RMB','CNY'],['¥','JPY'],['€','EUR'],['£','GBP'],['₩','KRW']];
 function buyTWD(i){const s=String(i.bp||'').trim();if(!s)return null;const m=BUYSYM.find(([k])=>s.startsWith(k)),c=m?m[1]:'TWD';const v=parseFloat(s.replace(/[^\d.]/g,''));if(!isFinite(v))return null;return toTWD(v,c)}
@@ -858,7 +876,7 @@ function sortList(list,s){
 function valOf(i){const p=priceOf(i);return p?toTWD(p.v,p.c)??p.v:null}
 const SORTN={added:'最近加入',title:'專輯名 A–Z',artist:'藝人 A–Z',yearNew:'年份（新→舊）',year:'年份（舊→新）',price:'市價高到低',priceLow:'市價低到高',pri:'想入手程度'};
 const qHit=(i,qs)=>{const q=nn(qs),qd=digits(qs);return !q||nn([i.a,i.t,i.cat,i.lb,(i.tg||[]).join(' '),i.g].join(' ')).includes(q)||(qd.length>=5&&digits(i.bc).includes(qd))};
-function tileHtml(i,price){return `<div class="tile" data-ok="${esc(i.k)}">${cover(i)}<div class="tt">${esc(i.t)}</div><div class="ta">${esc(i.a)}${i.w?'':' · '+fmtOf(i)}</div>${price?`<div class="tp">${priceShort(i)||'<span class="small">沒有市價</span>'}</div>`:''}</div>`}
+function tileHtml(i,price){return `<div class="tile" data-ok="${esc(i.k)}">${cover(i)}<div class="tt">${esc(i.t)}</div><div class="ta">${esc(i.a)}${i.w?'':' · '+fmtOf(i)}</div>${price?`<div class="tp">${priceShort(i)||(i.id&&LS.get('token','')&&!PC[i.id]?'<span class="small">查詢中…</span>':'<span class="small">沒有市價</span>')}</div>`:''}</div>`}
 function rowHtml(i){const p=priceShort(i);const tags=[i.p&&'<span class="tg p">待同步</span>',i.w?(i.pr&&`<span class="tg">想入手：${esc(i.pr)}</span>`):(i.st&&`<span class="tg">${esc(i.st)}</span>`),i.vc&&!i.w&&`<span class="tg">${esc(i.vc)}膠</span>`].filter(Boolean).join('');
   return `<div class="li" data-ok="${esc(i.k)}">${cover(i).replace(/<span class="bd[^<]*<\/span>/g,'')}<div class="m"><div class="tt">${esc(i.t)}</div><div class="ta">${esc([i.a,fmtOf(i),i.y].filter(Boolean).join(' · '))}</div><div>${tags}</div></div>${p?`<div class="pv">${p}<small>市價</small></div>`:''}</div>`}
 function listHtml(list,price){if(VS.mode==='list')return `<div class="lst">${list.map(rowHtml).join('')}</div>`;return `<div class="grid">${list.map(i=>tileHtml(i,price)).join('')}</div>`}
@@ -883,6 +901,7 @@ function renderColl(){
   $('#cList').innerHTML=!all.length?`<div class="empty"><b>手機上還沒有收藏</b>到電腦版唱片庫「匯出與匯入 → 傳收藏到手機」，再到這裡匯入；<br>或按下方的掃描鍵，直接掃條碼加入。<div class="links" style="justify-content:center"><button type="button" class="pri" onclick="openImport()">從電腦版匯入</button></div></div>`
     :list.length?listHtml(list,true):'<div class="empty">沒有符合條件的唱片。</div>';
   $('#cSync').hidden=!pend().length;
+  queuePrices([...all.slice(0,12),...list]);
 }
 function renderWish(){
   const all=myItems().filter(i=>i.w),q=$('#wQ').value;
@@ -891,6 +910,7 @@ function renderWish(){
   $('#wChips').innerHTML=all.length?[`<button type="button" data-pr=""${!WF.pr?' class="on"':''}>全部 ${all.length}</button>`,...['高','中','低'].filter(p=>pc[p]).map(p=>`<button type="button" data-pr="${p}"${WF.pr===p?' class="on"':''}>想入手：${p} ${pc[p]}</button>`)].join(''):'';
   const list=sortList(all.filter(i=>(!WF.pr||(i.pr||'中')===WF.pr)&&qHit(i,q)),VS.wsort);
   $('#wList').innerHTML=!all.length?'<div class="empty"><b>願望清單是空的</b>掃描條碼後按「加到願望清單」，或從電腦版匯入。</div>':list.length?listHtml(list,true):'<div class="empty">沒有符合條件的唱片。</div>';
+  queuePrices(list);
 }
 $('#cQ').addEventListener('input',renderColl);$('#wQ').addEventListener('input',renderWish);
 $('#cChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.flt){if(CF.tag){CF.tag='';renderColl()}else openTags();return}if(b.dataset.clr){CF.g=CF.st='';renderColl();return}CF.fmt=b.dataset.fmt;renderColl()});
