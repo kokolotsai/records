@@ -868,7 +868,7 @@ const nt=v=>'NT$'+Math.round(v).toLocaleString();
 function addedKey(i,n){return n} // 匯出順序：待同步在前，其餘依電腦版「最近加入」
 function sortList(list,s){
   const idx=new Map(list.map((x,n)=>[x,n]));
-  const by={added:(a,b)=>idx.get(a)-idx.get(b),title:(a,b)=>String(a.t).localeCompare(String(b.t)),artist:(a,b)=>String(a.a).localeCompare(String(b.a))||String(a.t).localeCompare(String(b.t)),
+  const by={added:(a,b)=>(b.p||0)-(a.p||0)||String(b.ad||'').localeCompare(String(a.ad||''))||idx.get(a)-idx.get(b),title:(a,b)=>String(a.t).localeCompare(String(b.t)),artist:(a,b)=>String(a.a).localeCompare(String(b.a))||String(a.t).localeCompare(String(b.t)),
     yearNew:(a,b)=>(+b.y||0)-(+a.y||0),year:(a,b)=>(+a.y||9999)-(+b.y||9999),
     price:(a,b)=>(valOf(b)??-1)-(valOf(a)??-1),priceLow:(a,b)=>(valOf(a)??Infinity)-(valOf(b)??Infinity),
     pri:(a,b)=>({高:0,中:1,低:2}[a.pr]??1)-({高:0,中:1,低:2}[b.pr]??1)||idx.get(a)-idx.get(b)};
@@ -898,11 +898,11 @@ function renderColl(){
   let list=all.filter(i=>(!CF.fmt||fmtOf(i)===CF.fmt)&&(!CF.g||genresOf(i).includes(CF.g))&&(!CF.st||(CF.st==='未填'?!i.st:i.st===CF.st))&&(!CF.tag||(i.tg||[]).includes(CF.tag))&&qHit(i,q));
   list=sortList(list,VS.sort);
   const shut=LS.get('recentShut',false);
-  $('#cRecent').innerHTML=all.length>=3&&!q&&!CF.fmt&&!fset?`<div class="sec" style="margin-bottom:${shut?0:8}px">最近加入<button type="button" class="rtg${shut?' shut':''}" id="recT" aria-label="${shut?'展開':'收起'}"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></button></div>${shut?'':`<div class="recent">${all.slice(0,12).map(i=>tileHtml(i,false)).join('')}</div>`}<div class="recsep"></div>`:'';
+  $('#cRecent').innerHTML=all.length>=3&&!q&&!CF.fmt&&!fset?`<div class="sec" style="margin-bottom:${shut?0:8}px">最近加入<button type="button" class="rtg${shut?' shut':''}" id="recT" aria-label="${shut?'展開':'收起'}"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></button></div>${shut?'':`<div class="recent">${sortList(all,'added').slice(0,12).map(i=>tileHtml(i,false)).join('')}</div>`}<div class="recsep"></div>`:'';
   $('#cList').innerHTML=!all.length?`<div class="empty"><b>手機上還沒有收藏</b>到電腦版唱片庫「匯出與匯入 → 傳收藏到手機」，再到這裡匯入；<br>或按下方的掃描鍵，直接掃條碼加入。<div class="links" style="justify-content:center"><button type="button" class="pri" onclick="openImport()">從電腦版匯入</button></div></div>`
     :list.length?listHtml(list,true):'<div class="empty">沒有符合條件的唱片。</div>';
   $('#cSync').hidden=!pend().length;
-  queuePrices([...all.slice(0,12),...list]);
+  queuePrices([...sortList(all,'added').slice(0,12),...list]);
 }
 function renderWish(){
   const all=myItems().filter(i=>i.w),q=$('#wQ').value;
