@@ -44,12 +44,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .chips svg{width:15px;height:15px}
 .sec{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:15px;margin:16px 0 8px}
 .sec .s{font-weight:400;font-size:13px;color:var(--mute)}
-.recent{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px;scroll-snap-type:x mandatory}
+.recent{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px;scroll-snap-type:x mandatory;scroll-padding-left:16px}
 .recent::-webkit-scrollbar{display:none}
 .recent .tile{width:116px;flex:none;scroll-snap-align:start}
-.grid{display:grid;gap:14px 12px;grid-template-columns:repeat(2,1fr)}
-.grid.s{grid-template-columns:repeat(3,1fr);gap:10px 8px}
-.grid.l{grid-template-columns:1fr;gap:18px}
+.grid{display:grid;gap:12px 8px;grid-template-columns:repeat(3,1fr);margin-top:10px}
 .tile{cursor:pointer;min-width:0}
 .cvr{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:var(--soft);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .cvr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -58,16 +56,15 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .cvr .bd.pr{left:auto;right:6px;background:rgba(0,0,0,.55)}
 .tile .tt{font-weight:600;font-size:14px;line-height:1.3;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .ta{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .tp{font-size:12.5px;font-weight:600;margin-top:1px}
-.grid.s .tt{font-size:12.5px}.grid.s .ta,.grid.s .tp{font-size:11.5px}
-.grid.l .tt{font-size:16px}
+.tile .tp{font-size:12.5px;font-weight:700;margin-top:1px;color:var(--acc)}
+.grid .tt{font-size:12.5px}.grid .ta,.grid .tp{font-size:11.5px}
 .lst .li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .lst .li .cvr{width:56px;flex:none;border-radius:6px}
 .lst .li .cvr .ini{font-size:16px}
 .lst .li .m{flex:1;min-width:0}
 .lst .li .tt{font-weight:600;font-size:14.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lst .li .ta{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lst .li .pv{text-align:right;font-size:13px;font-weight:700;flex:none}
+.lst .li .pv{text-align:right;font-size:13px;font-weight:700;flex:none;color:var(--acc)}
 .lst .li .pv small{display:block;font-weight:400;color:var(--mute);font-size:11px}
 .tg{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:0 7px;margin:2px 4px 0 0;background:var(--accbg);color:var(--acc)}
 .tg.p{background:#f59f0033;color:#c46a00}
@@ -101,7 +98,7 @@ ul{list-style:none;margin:0;padding:0}
 .res .t{font-weight:600;line-height:1.3}
 .res .s{font-size:13px;color:var(--mute)}
 .res .p{font-size:14px;margin-top:3px}
-.p b{font-size:16px}
+.p b{font-size:16px;color:var(--acc)}
 .chip{display:inline-block;font-size:12px;border-radius:99px;padding:1px 8px;margin:2px 4px 0 0;background:var(--line)}
 .chip.ok{background:var(--ok);color:#fff}
 /* 統計 */
@@ -158,7 +155,7 @@ dialog.page[open]{animation:in .24s ease-out}
 .hero .ht{position:absolute;left:16px;right:16px;bottom:14px;z-index:1;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.35)}
 .hero .ht h2{margin:0;font-size:26px;line-height:1.2;font-weight:800}
 .hero .ht div{opacity:.92;font-size:15px}
-.hero .ht .tg{background:rgba(255,255,255,.92);color:#1d1d1f;text-shadow:none}
+.hero .ht .tg{background:rgba(255,255,255,.92);color:#1d1d1f;text-shadow:none;font-size:15px;padding:1px 11px;margin-top:6px}
 .hero .ht .tg.a{background:var(--acc);color:var(--onacc)}
 .pb{padding:14px 16px calc(30px + env(safe-area-inset-bottom));background:linear-gradient(color-mix(in srgb,var(--hc,var(--bg)) 22%,var(--bg)),var(--bg) 260px)}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
@@ -208,6 +205,10 @@ dialog.page[open]{animation:in .24s ease-out}
 .field .bad{border-color:#e03131;box-shadow:0 0 0 1px #e03131 inset}
 #edReq{color:#e03131;font-size:14px;font-weight:600;margin:6px 0 0}
 ol.help{padding-left:20px;font-size:14px;margin:6px 0}
+.rtg{border:none;background:none;padding:4px;color:var(--mute);display:flex}
+.rtg svg{transition:transform .2s}.rtg.shut svg{transform:rotate(-90deg)}
+.tagpick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.tagpick button{border-radius:99px;padding:6px 14px;font-size:14px}.tagpick button.on{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
+.kpi.pr b{color:var(--acc)}
 </style>
 </head>
 <body>
@@ -216,14 +217,12 @@ ol.help{padding-left:20px;font-size:14px;margin:6px 0}
   <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="cQ" type="search" autocomplete="off" placeholder="搜尋藝人、專輯、型號或條碼"></label>
   <div class="chips" id="cChips"></div>
   <div id="cRecent"></div>
-  <div class="sec"><span id="cCnt"></span><button type="button" class="s" id="cSortB" style="border:none;background:none;padding:0;color:var(--mute)"></button></div>
   <div id="cList"></div>
 </section>
 <section class="view" id="vW" hidden>
   <div class="vh"><h1>願望清單</h1><span class="sp"></span><button type="button" class="ib" id="wFilt" aria-label="排序與顯示"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button><button type="button" class="ib" id="wMode" aria-label="切換封面／列表"></button></div>
   <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="wQ" type="search" autocomplete="off" placeholder="搜尋願望清單"></label>
   <div class="chips" id="wChips"></div>
-  <div class="sec"><span id="wCnt"></span><button type="button" class="s" id="wSortB" style="border:none;background:none;padding:0;color:var(--mute)"></button></div>
   <div id="wList"></div>
 </section>
 <section class="view" id="vS" hidden>
@@ -845,7 +844,7 @@ const qHit=(i,qs)=>{const q=nn(qs),qd=digits(qs);return !q||nn([i.a,i.t,i.cat,i.
 function tileHtml(i,price){return `<div class="tile" data-ok="${esc(i.k)}">${cover(i)}<div class="tt">${esc(i.t)}</div><div class="ta">${esc(i.a)}${i.w?'':' · '+fmtOf(i)}</div>${price?`<div class="tp">${priceShort(i)||'<span class="small">沒有市價</span>'}</div>`:''}</div>`}
 function rowHtml(i){const p=priceShort(i);const tags=[i.p&&'<span class="tg p">待同步</span>',i.w?(i.pr&&`<span class="tg">想入手：${esc(i.pr)}</span>`):(i.st&&`<span class="tg">${esc(i.st)}</span>`),i.vc&&!i.w&&`<span class="tg">${esc(i.vc)}膠</span>`].filter(Boolean).join('');
   return `<div class="li" data-ok="${esc(i.k)}">${cover(i).replace(/<span class="bd[^<]*<\/span>/g,'')}<div class="m"><div class="tt">${esc(i.t)}</div><div class="ta">${esc([i.a,fmtOf(i),i.y].filter(Boolean).join(' · '))}</div><div>${tags}</div></div>${p?`<div class="pv">${p}<small>市價</small></div>`:''}</div>`}
-function listHtml(list,price){if(VS.mode==='list')return `<div class="lst">${list.map(rowHtml).join('')}</div>`;return `<div class="grid ${VS.size==='s'?'s':VS.size==='l'?'l':''}">${list.map(i=>tileHtml(i,price)).join('')}</div>`}
+function listHtml(list,price){if(VS.mode==='list')return `<div class="lst">${list.map(rowHtml).join('')}</div>`;return `<div class="grid">${list.map(i=>tileHtml(i,price)).join('')}</div>`}
 const IC={grid:'<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
   list:'<svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg>',
   back:'<svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',x:'<svg class="i" viewBox="0 0 24 24" style="width:19px;height:19px"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -858,15 +857,14 @@ function renderColl(){
   const fc={};for(const i of all){const f=fmtOf(i);fc[f]=(fc[f]||0)+1}
   const fset=CF.g||CF.st||CF.tag;
   $('#cChips').innerHTML=all.length?[`<button type="button" data-fmt=""${!CF.fmt?' class="on"':''}>全部 ${all.length}</button>`,...['黑膠','CD','卡帶','其他'].filter(f=>fc[f]).map(f=>`<button type="button" data-fmt="${f}"${CF.fmt===f?' class="on"':''}>${f} ${fc[f]}</button>`),
-    `<button type="button" data-flt="1"${fset?' class="set"':''}><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${fset?esc([CF.g,CF.st,CF.tag].filter(Boolean).join('・')):'篩選'}</button>`].join(''):'';
+    all.some(i=>(i.tg||[]).length)?`<button type="button" data-flt="1"${CF.tag?' class="set"':''}><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8" cy="8" r="1.3"/></svg>${CF.tag?esc(CF.tag)+' ✕':'標籤'}</button>`:'',
+    (CF.g||CF.st)?`<button type="button" data-clr="1" class="set">${esc([CF.g,CF.st].filter(Boolean).join('・'))} ✕</button>`:''].join(''):'';
   let list=all.filter(i=>(!CF.fmt||fmtOf(i)===CF.fmt)&&(!CF.g||genresOf(i).includes(CF.g))&&(!CF.st||(CF.st==='未填'?!i.st:i.st===CF.st))&&(!CF.tag||(i.tg||[]).includes(CF.tag))&&qHit(i,q));
   list=sortList(list,VS.sort);
-  const showRecent=!q&&!CF.fmt&&!fset&&all.length>=3&&!LS.get('recentShut',false);
-  $('#cRecent').innerHTML=all.length>=3&&!q&&!CF.fmt&&!fset?`<div class="sec">最近加入<button type="button" class="s" id="recT" style="border:none;background:none;padding:0;color:var(--mute)">${showRecent?'收起':'展開'}</button></div>${showRecent?`<div class="recent">${all.slice(0,12).map(i=>tileHtml(i,false)).join('')}</div>`:''}`:'';
-  $('#cSortB').textContent='排序：'+SORTN[VS.sort]+' ▾';$('#cSortB').hidden=!all.length;
-  $('#cCnt').textContent=all.length?(list.length===all.length?`全部 ${all.length} 張`:`顯示 ${list.length} / ${all.length} 張`):'';
+  const shut=LS.get('recentShut',false);
+  $('#cRecent').innerHTML=all.length>=3&&!q&&!CF.fmt&&!fset?`<div class="sec" style="margin-bottom:${shut?0:8}px">最近加入<button type="button" class="rtg${shut?' shut':''}" id="recT" aria-label="${shut?'展開':'收起'}"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></button></div>${shut?'':`<div class="recent">${all.slice(0,12).map(i=>tileHtml(i,false)).join('')}</div>`}<div style="height:6px"></div>`:'';
   $('#cList').innerHTML=!all.length?`<div class="empty"><b>手機上還沒有收藏</b>到電腦版唱片庫「匯出與匯入 → 傳收藏到手機」，再到這裡匯入；<br>或按下方的掃描鍵，直接掃條碼加入。<div class="links" style="justify-content:center"><button type="button" class="pri" onclick="openImport()">從電腦版匯入</button></div></div>`
-    :list.length?listHtml(list,false):'<div class="empty">沒有符合條件的唱片。</div>';
+    :list.length?listHtml(list,true):'<div class="empty">沒有符合條件的唱片。</div>';
   $('#cSync').hidden=!pend().length;
 }
 function renderWish(){
@@ -875,20 +873,25 @@ function renderWish(){
   const pc={};for(const i of all)pc[i.pr||'中']=(pc[i.pr||'中']||0)+1;
   $('#wChips').innerHTML=all.length?[`<button type="button" data-pr=""${!WF.pr?' class="on"':''}>全部 ${all.length}</button>`,...['高','中','低'].filter(p=>pc[p]).map(p=>`<button type="button" data-pr="${p}"${WF.pr===p?' class="on"':''}>想入手：${p} ${pc[p]}</button>`)].join(''):'';
   const list=sortList(all.filter(i=>(!WF.pr||(i.pr||'中')===WF.pr)&&qHit(i,q)),VS.wsort);
-  $('#wSortB').textContent='排序：'+SORTN[VS.wsort]+' ▾';$('#wSortB').hidden=!all.length;
-  $('#wCnt').textContent=all.length?(list.length===all.length?`共 ${all.length} 張`:`顯示 ${list.length} / ${all.length} 張`):'';
   $('#wList').innerHTML=!all.length?'<div class="empty"><b>願望清單是空的</b>掃描條碼後按「加到願望清單」，或從電腦版匯入。</div>':list.length?listHtml(list,true):'<div class="empty">沒有符合條件的唱片。</div>';
 }
 $('#cQ').addEventListener('input',renderColl);$('#wQ').addEventListener('input',renderWish);
-$('#cChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.flt){openFilter('C');return}CF.fmt=b.dataset.fmt;renderColl()});
+$('#cChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.flt){if(CF.tag){CF.tag='';renderColl()}else openTags();return}if(b.dataset.clr){CF.g=CF.st='';renderColl();return}CF.fmt=b.dataset.fmt;renderColl()});
 $('#wChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;WF.pr=b.dataset.pr;renderWish()});
 $('#cMode').addEventListener('click',()=>{VS.mode=VS.mode==='grid'?'list':'grid';saveVS();renderColl()});
 $('#wMode').addEventListener('click',()=>{VS.mode=VS.mode==='grid'?'list':'grid';saveVS();renderWish()});
 $('#cFilt').addEventListener('click',()=>openFilter('C'));$('#wFilt').addEventListener('click',()=>openFilter('W'));
-$('#cSortB').addEventListener('click',()=>openFilter('C'));$('#wSortB').addEventListener('click',()=>openFilter('W'));
 $('#cSync').addEventListener('click',openPush);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ok]');if(t){openOwn(t.dataset.ok);return}
-  if(e.target.id==='recT'){LS.set('recentShut',!LS.get('recentShut',false));renderColl()}});
+  if(e.target.closest('#recT')){LS.set('recentShut',!LS.get('recentShut',false));renderColl()}});
+function openTags(){
+  const ts={};for(const i of myItems().filter(i=>!i.w))for(const t of i.tg||[])ts[t]=(ts[t]||0)+1;
+  $('#fltBody').innerHTML=`<div class="nav"><b style="padding:6px 8px">依標籤篩選</b><button class="x" type="button" aria-label="關閉" onclick="this.closest('dialog').close()">✕</button></div>
+    <div class="tagpick">${Object.keys(ts).sort().map(t=>`<button type="button" data-tag="${esc(t)}"${CF.tag===t?' class="on"':''}>${esc(t)} <span class="small">${ts[t]}</span></button>`).join('')}</div>`;
+  $('#fltBody').onchange=null;
+  $('#fltBody').onclick=e=>{const b=e.target.closest('[data-tag]');if(!b)return;CF.tag=b.dataset.tag;$('#fltDlg').close();renderColl()};
+  $('#fltDlg').showModal();
+}
 function openFilter(m){
   const all=myItems().filter(i=>m==='W'?i.w:!i.w);
   const opt=(v,l,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`;
@@ -898,18 +901,17 @@ function openFilter(m){
   $('#fltBody').innerHTML=`<div class="nav"><b style="padding:6px 8px">${m==='W'?'排序與顯示':'篩選與顯示'}</b><button class="x" type="button" aria-label="完成" onclick="this.closest('dialog').close()">✕</button></div>
     ${m==='C'?sel('fG','風格類型',opt('','全部風格類型',CF.g)+Object.entries(gs).sort((a,b)=>b[1]-a[1]).map(([g,n])=>opt(g,g+'（'+n+'）',CF.g)).join(''))
       +sel('fSt','入手狀態',['','全新未拆','全新已拆','二手','未填'].map(s=>opt(s,s||'全部入手狀態',CF.st)).join(''))
-      +sel('fTag','標籤',opt('','全部標籤',CF.tag)+Object.keys(ts).sort().map(t=>opt(t,t+'（'+ts[t]+'）',CF.tag)).join('')):''}
+      :''}
     ${sel('fSort','排序',sorts.map(s=>opt(s,SORTN[s],m==='W'?VS.wsort:VS.sort)).join(''))}
     <div class="field"><span>顯示方式</span><div class="seg" id="fMode"><button type="button" data-v="grid">封面</button><button type="button" data-v="list">列表</button></div></div>
-    <div class="field" id="fSizeW"><span>封面大小</span><div class="seg" id="fSize"><button type="button" data-v="s" aria-label="小" title="小"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><rect x="4.6" y="4.6" width="4.13" height="4.13" rx="1"/><rect x="9.933333333333332" y="4.6" width="4.13" height="4.13" rx="1"/><rect x="15.266666666666666" y="4.6" width="4.13" height="4.13" rx="1"/><rect x="4.6" y="9.933333333333332" width="4.13" height="4.13" rx="1"/><rect x="9.933333333333332" y="9.933333333333332" width="4.13" height="4.13" rx="1"/><rect x="15.266666666666666" y="9.933333333333332" width="4.13" height="4.13" rx="1"/><rect x="4.6" y="15.266666666666666" width="4.13" height="4.13" rx="1"/><rect x="9.933333333333332" y="15.266666666666666" width="4.13" height="4.13" rx="1"/><rect x="15.266666666666666" y="15.266666666666666" width="4.13" height="4.13" rx="1"/></svg></button><button type="button" data-v="m" aria-label="中" title="中"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><rect x="4.6" y="4.6" width="6.80" height="6.80" rx="1"/><rect x="12.6" y="4.6" width="6.80" height="6.80" rx="1"/><rect x="4.6" y="12.6" width="6.80" height="6.80" rx="1"/><rect x="12.6" y="12.6" width="6.80" height="6.80" rx="1"/></svg></button><button type="button" data-v="l" aria-label="大" title="大"><svg class="i" viewBox="0 0 24 24" style="width:20px;height:20px"><rect x="4.6" y="4.6" width="14.80" height="14.80" rx="1"/></svg></button></div></div>
     <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="fTwd" style="width:20px;height:20px"${LS.get('twd',true)?' checked':''}> 市價換算成新台幣</label>
     <div class="row" style="justify-content:flex-end">${m==='C'?'<button type="button" id="fClr">清除篩選</button>':''}<button type="button" class="pri" onclick="this.closest('dialog').close()">完成</button></div>`;
-  const segs=()=>{for(const b of $('#fMode').children)b.classList.toggle('on',b.dataset.v===VS.mode);for(const b of $('#fSize').children)b.classList.toggle('on',b.dataset.v===VS.size);$('#fSizeW').hidden=VS.mode!=='grid'};segs();
-  const upd=()=>{if(m==='C'&&$('#fG')){CF.g=$('#fG').value;CF.st=$('#fSt').value;CF.tag=$('#fTag').value}
+  const segs=()=>{for(const b of $('#fMode').children)b.classList.toggle('on',b.dataset.v===VS.mode);};segs();
+  const upd=()=>{if(m==='C'&&$('#fG')){CF.g=$('#fG').value;CF.st=$('#fSt').value}
     if(m==='W')VS.wsort=$('#fSort').value;else VS.sort=$('#fSort').value;LS.set('twd',$('#fTwd').checked);saveVS();if($('#fTwd').checked)loadFx().then(renderTab);renderTab()};
   $('#fltBody').onchange=upd;
-  $('#fltBody').onclick=e=>{const b=e.target.closest('.seg button');if(b){if(b.parentNode.id==='fMode')VS.mode=b.dataset.v;else VS.size=b.dataset.v;segs();upd();return}
-    if(e.target.id==='fClr'){CF.g=CF.st=CF.tag='';CF.fmt='';$('#fltDlg').close();renderColl()}};
+  $('#fltBody').onclick=e=>{const b=e.target.closest('.seg button');if(b){VS.mode=b.dataset.v;segs();upd();return}
+    if(e.target.id==='fClr'){CF.g=CF.st='';$('#fltDlg').close();renderColl()}};
   $('#fltDlg').showModal();
 }
 $('#fltDlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
@@ -946,7 +948,7 @@ function renderStats(){
   const hist=(LS.get('coll',null)||{}).hist||[];
   $('#stats').innerHTML=`<div class="kpis">
     ${kpi('收藏',coll.length+' 張',countBy(coll,fmtOf).map(([k,v])=>`${esc(k)} ${v}`).join('・'))}
-    ${kpi('目前市價',nv?nt(val):fx?'—':'需要匯率',nv?`${nv} 張有市價`:'在電腦版更新市價後再傳到手機')}
+    ${kpi('目前市價',nv?`<span style="color:var(--acc)">${nt(val)}</span>`:fx?'—':'需要匯率',nv?`${nv} 張有市價`:'在電腦版更新市價後再傳到手機')}
     ${kpi('購入花費',nb?nt(buy):'—',nb?`${nb} 張有填購入價格`:'在「編輯狀況」填購入價格')}
     ${kpi('漲跌',both?`<span class="${diff>=0?'up':'dn'}">${diff>=0?'+':'−'}${nt(Math.abs(diff)).replace('NT$','NT$')}</span>`:'—',both?`${both} 張可比較，${diff>=0?'+':'−'}${Math.abs(bb?diff/bb*100:0).toFixed(0)}%`:'需要購入價格和市價')}
   </div>
