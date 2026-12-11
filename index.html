@@ -1045,7 +1045,7 @@ $('#lensForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#lens
 const GCID_DEFAULT='397274083466-2na6dqje3g61nc5fmo2gpb5mhm22f39p.apps.googleusercontent.com';
 const GSync=(()=>{
   const FILE='record-sync.json',SCOPE='https://www.googleapis.com/auth/drive.appdata';
-  let S=null,fileId=null,busy=false;
+  let S=null,ids={},busy=false;
   const cid=()=>S.get('gcid','')||GCID_DEFAULT;
   function loadGis(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
     return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('無法載入 Google 登入元件，請檢查網路'));document.head.append(s)})}
@@ -1065,30 +1065,30 @@ const GSync=(()=>{
     if(r.status===401||r.status===403&&/insufficient/i.test(await r.clone().text())){S.set('gtok',null);throw new Error('AUTH')}
     if(!r.ok)throw new Error('Google 雲端回應錯誤（'+r.status+'）');return r;
   }
-  async function findFile(){if(fileId)return fileId;
-    const j=await(await api('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent(`name='${FILE}'`))).json();
-    return fileId=(j.files&&j.files[0]&&j.files[0].id)||null}
-  async function read(){const id=await findFile();if(!id)return{};try{return await(await api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json()}catch(e){if(e.message==='AUTH')throw e;return{}}}
-  async function write(o){const body=JSON.stringify(o),id=await findFile();
+  async function findFile(name){if(ids[name])return ids[name];
+    const j=await(await api('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent(`name='${name}'`))).json();
+    return ids[name]=(j.files&&j.files[0]&&j.files[0].id)||null}
+  async function read(name=FILE){const id=await findFile(name);if(!id)return{};try{return await(await api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json()}catch(e){if(e.message==='AUTH')throw e;return{}}}
+  async function write(o,name=FILE){const body=JSON.stringify(o),id=await findFile(name);
     if(id){await api(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});return}
-    const b='rs'+Date.now(),meta=JSON.stringify({name:FILE,parents:['appDataFolder']});
+    const b='rs'+Date.now(),meta=JSON.stringify({name,parents:['appDataFolder']});
     const r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
       body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});
-    fileId=(await r.json()).id}
+    ids[name]=(await r.json()).id}
   // interactive=true 才會跳 Google 登入視窗（要在使用者按鍵時呼叫）
   async function run(interactive,merge){
     if(busy)return{busy:true};busy=true;
     try{
       for(let n=0;n<2;n++){
         if(!token()){if(!interactive)return{skipped:true};await login()}
-        try{const remote=await read(),out=await merge(remote);if(out)await write(out);const t=new Date().toLocaleString('sv-SE');S.set('glast',t);return{ok:true,at:t}}
-        catch(e){if(e.message!=='AUTH')throw e;fileId=null}
+        try{const remote=await read(),out=await merge(remote,{read,write});if(out)await write(out);const t=new Date().toLocaleString('sv-SE');S.set('glast',t);return{ok:true,at:t}}
+        catch(e){if(e.message!=='AUTH')throw e;ids={}}
       }
       throw new Error('Google 授權失效，請再按一次同步');
     }finally{busy=false}
   }
   return{init(get,set){S={get,set}},run,ready:()=>!!cid()&&S.get('gok',false),hasToken:()=>!!token(),cid,
-    signOut(){const t=token();S.set('gtok',null);S.set('gok',false);fileId=null;try{if(t&&window.google)google.accounts.oauth2.revoke(t,()=>{})}catch{}},
+    signOut(){const t=token();S.set('gtok',null);S.set('gok',false);ids={};try{if(t&&window.google)google.accounts.oauth2.revoke(t,()=>{})}catch{}},
     last:()=>S.get('glast','')};
 })();
 const pkeyOf=x=>x.uid||[x.id,x.to,x.at].join('|');

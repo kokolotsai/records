@@ -943,16 +943,16 @@ async function importScan(text) {
 }
 async function importScanItems(items, auto, onDone = () => {}) {
   scanBusy = true; $('scanGo').disabled = true;
-  const res = {C: 0, W: 0, skip: 0, fail: []};
+  const res = {C: 0, W: 0, skip: 0, dup: 0, fail: [], err: ''};
   try {
     for (const [n, x] of items.entries()) {
       $('scanMsg').textContent = `處理中（${n + 1}/${items.length}）：${x.title || x.id}`;
       let item;
-      try { ({item} = await buildItem(x.id)); } catch (e) { res.fail.push(x.title || x.id); continue; }
+      try { ({item} = await buildItem(x.id)); } catch (e) { if (e.message === 'NO_TOKEN' || e.message === 'BAD_TOKEN') { res.err = errText(e); break; } res.fail.push(x.title || x.id); continue; }
       if (x.bc && /^\d{8,}$/.test(x.bc)) item.barcode = x.bc;
       item.matrixMine = x.mx || '';
       if (x.to === 'W') {
-        if (dupInfo(item, wish)?.kind === 'same') { res.skip++; onDone(x); continue; }
+        if (dupInfo(item, wish)?.kind === 'same') { if (auto) res.dup++; else res.skip++; onDone(x); continue; }
         Object.assign(item, {priority: ['高', '中', '低'].includes(x.ed?.priority) ? x.ed.priority : '中', target: String(x.ed?.target || ''), wishNote: String(x.ed?.note || ''), matrixMine: ''});
         wish.unshift(item); saveColl(); renderWish(); res.W++; onDone(x);
         getPrice(item.releaseId).then(p => { item.price = p; saveColl(); renderWish(); }).catch(() => {});
@@ -971,6 +971,7 @@ async function importScanItems(items, auto, onDone = () => {}) {
           item.buyWhere = str(e.buyWhere); item.note = str(e.note);
         }
         const before = coll.length;
+        if (auto && dupInfo(item, coll)?.kind === 'same') { res.dup++; onDone(x); continue; }
         if (auto && dupInfo(item, coll)?.kind !== 'same' && item.status && item.mediaCond && item.sleeveCond && (item.format !== 'Vinyl' || item.vinylColor)) { finishAdd(item); res.C++; onDone(x); continue; }
         await new Promise(ok => { $('editDlg').addEventListener('close', () => setTimeout(ok), {once: true}); openEdit(null, item); $('edTitle').textContent = `加入收藏（手機 ${n + 1}/${items.length}）：${item.artist} – ${item.title}`; });
         if (coll.length > before) { res.C++; onDone(x); } else res.skip++;
@@ -1651,7 +1652,7 @@ $('q').focus();
 const GCID_DEFAULT='397274083466-2na6dqje3g61nc5fmo2gpb5mhm22f39p.apps.googleusercontent.com';
 const GSync=(()=>{
   const FILE='record-sync.json',SCOPE='https://www.googleapis.com/auth/drive.appdata';
-  let S=null,fileId=null,busy=false;
+  let S=null,ids={},busy=false;
   const cid=()=>S.get('gcid','')||GCID_DEFAULT;
   function loadGis(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
     return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('無法載入 Google 登入元件，請檢查網路'));document.head.append(s)})}
@@ -1671,44 +1672,84 @@ const GSync=(()=>{
     if(r.status===401||r.status===403&&/insufficient/i.test(await r.clone().text())){S.set('gtok',null);throw new Error('AUTH')}
     if(!r.ok)throw new Error('Google 雲端回應錯誤（'+r.status+'）');return r;
   }
-  async function findFile(){if(fileId)return fileId;
-    const j=await(await api('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent(`name='${FILE}'`))).json();
-    return fileId=(j.files&&j.files[0]&&j.files[0].id)||null}
-  async function read(){const id=await findFile();if(!id)return{};try{return await(await api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json()}catch(e){if(e.message==='AUTH')throw e;return{}}}
-  async function write(o){const body=JSON.stringify(o),id=await findFile();
+  async function findFile(name){if(ids[name])return ids[name];
+    const j=await(await api('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent(`name='${name}'`))).json();
+    return ids[name]=(j.files&&j.files[0]&&j.files[0].id)||null}
+  async function read(name=FILE){const id=await findFile(name);if(!id)return{};try{return await(await api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json()}catch(e){if(e.message==='AUTH')throw e;return{}}}
+  async function write(o,name=FILE){const body=JSON.stringify(o),id=await findFile(name);
     if(id){await api(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});return}
-    const b='rs'+Date.now(),meta=JSON.stringify({name:FILE,parents:['appDataFolder']});
+    const b='rs'+Date.now(),meta=JSON.stringify({name,parents:['appDataFolder']});
     const r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
       body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});
-    fileId=(await r.json()).id}
+    ids[name]=(await r.json()).id}
   // interactive=true 才會跳 Google 登入視窗（要在使用者按鍵時呼叫）
   async function run(interactive,merge){
     if(busy)return{busy:true};busy=true;
     try{
       for(let n=0;n<2;n++){
         if(!token()){if(!interactive)return{skipped:true};await login()}
-        try{const remote=await read(),out=await merge(remote);if(out)await write(out);const t=new Date().toLocaleString('sv-SE');S.set('glast',t);return{ok:true,at:t}}
-        catch(e){if(e.message!=='AUTH')throw e;fileId=null}
+        try{const remote=await read(),out=await merge(remote,{read,write});if(out)await write(out);const t=new Date().toLocaleString('sv-SE');S.set('glast',t);return{ok:true,at:t}}
+        catch(e){if(e.message!=='AUTH')throw e;ids={}}
       }
       throw new Error('Google 授權失效，請再按一次同步');
     }finally{busy=false}
   }
   return{init(get,set){S={get,set}},run,ready:()=>!!cid()&&S.get('gok',false),hasToken:()=>!!token(),cid,
-    signOut(){const t=token();S.set('gtok',null);S.set('gok',false);fileId=null;try{if(t&&window.google)google.accounts.oauth2.revoke(t,()=>{})}catch{}},
+    signOut(){const t=token();S.set('gtok',null);S.set('gok',false);ids={};try{if(t&&window.google)google.accounts.oauth2.revoke(t,()=>{})}catch{}},
     last:()=>S.get('glast','')};
 })();
 const pkeyOf=x=>x.uid||[x.id,x.to,x.at].join('|');
 GSync.init((k, d) => store.get('rs.' + k, d), (k, v) => store.set('rs.' + k, v));
-async function deskMerge(remote, withImport) {
+const FULL = 'record-full.json';
+const jk = o => JSON.stringify(o);
+function merge3(base, local, remote) {   // 以上次同步的內容當基準：本機改過的用本機，沒改的用雲端；兩邊各自刪除的也會刪掉
+  const B = new Map((base || []).map(x => [x.key, jk(x)])), L = new Map(local.map(x => [x.key, x])), R = new Map((remote || []).filter(x => x && x.key).map(x => [x.key, x]));
+  const out = [];
+  for (const k of new Set([...L.keys(), ...R.keys()])) {
+    const b = B.get(k), l = L.get(k), r = R.get(k);
+    if (l && r) out.push(b !== undefined && jk(l) === b ? r : l);
+    else if (l) { if (b === undefined || jk(l) !== b) out.push(l); }
+    else if (b === undefined) out.push(r);
+  }
+  return out.sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')));
+}
+let gsMerging = false;
+async function fullSync(io) {
+  const full = await io.read(FULL), base = store.get('rs.syncBase', null);
+  let changed = false;
+  if (full && Array.isArray(full.coll)) {
+    const nc = merge3(base && base.coll, coll, full.coll), nw = merge3(base && base.wish, wish, full.wish);
+    if (jk(nc) !== jk(coll) || jk(nw) !== jk(wish)) { coll = nc; wish = nw; changed = true; }
+    for (const [cid, data] of Object.entries(full.covers || {})) if (!covers[cid] && typeof data === 'string') { covers[cid] = data; idb.put(cid, data).catch(() => {}); changed = true; }
+    if (Array.isArray(full.hist) && full.hist.length) {
+      const m = new Map(store.get('rs.valhist', []).map(h => [h.d, h]));
+      for (const h of full.hist) if (h && h.d && !m.has(h.d)) { m.set(h.d, h); changed = true; }
+      store.set('rs.valhist', [...m.values()].sort((a, b) => a.d.localeCompare(b.d)).slice(-400));
+    }
+    if (changed) { gsMerging = true; saveColl(); gsMerging = false; }
+  }
+  return changed;
+}
+async function fullPush(io) {
+  const used = {};
+  for (const c of [...coll, ...wish]) if (c.coverId && covers[c.coverId]) used[c.coverId] = covers[c.coverId];
+  await io.write({v: 1, at: new Date().toLocaleString('sv-SE'), coll, wish, covers: used, hist: store.get('rs.valhist', []).slice(-400)}, FULL);
+  if (!store.set('rs.syncBase', {coll, wish})) store.set('rs.syncBase', null);
+}
+async function deskMerge(remote, withImport, io) {
+  const pulled = await fullSync(io);
   const done = new Set(Array.isArray(remote.done) ? remote.done : []);
   if (withImport) {
     const todo = ((remote.phone || {}).pending || []).filter(x => x && Number.isInteger(x.id) && (x.to === 'C' || x.to === 'W') && !done.has(pkeyOf(x)));
-    if (todo.length && !scanBusy) {
+    if (todo.length && !token) toast(`手機有 ${todo.length} 張等著收進來，請先到「Discogs 設定」貼上 token 再同步。`);
+    else if (todo.length && !scanBusy) {
       gsShow(`從手機收進 ${todo.length} 張…`);
       const res = await importScanItems(todo, true, x => done.add(pkeyOf(x)));
-      toast(`從手機加入：收藏 ${res.C} 張、願望清單 ${res.W} 張${res.skip ? `，略過 ${res.skip} 張（下次同步會再問）` : ''}${res.fail.length ? `，${res.fail.length} 張查不到` : ''}`);
+      toast(res.err ? res.err + '（手機的唱片下次同步會再收）' : `從手機加入：收藏 ${res.C} 張、願望清單 ${res.W} 張${res.dup ? `，${res.dup} 張電腦版已經有了` : ''}${res.skip ? `，略過 ${res.skip} 張（下次同步會再問）` : ''}${res.fail.length ? `，${res.fail.length} 張查不到` : ''}`);
     }
   }
+  await fullPush(io);
+  if (pulled) { renderColl(); renderWish(); }
   return {...remote, v: 1, desk: JSON.parse(phoneData()), done: [...done].slice(-1000)};
 }
 function gsShow(t, err) {
@@ -1724,13 +1765,13 @@ async function deskSync(interactive, withImport = true) {
   if (!GSync.cid()) { if (interactive) { showTab('D'); $('gsCid').focus(); gsShow('請先貼上 Google Client ID', true); } return; }
   try {
     if (interactive) gsShow('同步中…');
-    const r = await GSync.run(interactive, remote => deskMerge(remote, withImport));
+    const r = await GSync.run(interactive, (remote, io) => deskMerge(remote, withImport, io));
     if (r.ok) { renderColl(); renderWish(); }
     gsShow(r.skipped && interactive === false && GSync.ready() ? '雲端同步：按此登入' : '');
   } catch (e) { gsShow(e.message, true); }
 }
 let gsTimer = 0;
-const gsSoon = () => { if (!GSync.hasToken()) return; clearTimeout(gsTimer); gsTimer = setTimeout(() => deskSync(false, false), 4000); };
+const gsSoon = () => { if (gsMerging || !GSync.hasToken()) return; clearTimeout(gsTimer); gsTimer = setTimeout(() => deskSync(false, false), 4000); };
 { const orig = saveColl; saveColl = function () { orig.apply(this, arguments); gsSoon(); }; }
 $('gsBtn').onclick = () => deskSync(true);
 $('gsGo').onclick = () => { const v = $('gsCid').value.trim(); if (v !== (store.get('rs.gcid', '') || GCID_DEFAULT)) { store.set('rs.gcid', v); GSync.signOut(); } deskSync(true); };
